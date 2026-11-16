@@ -16,7 +16,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.bylazar:fullpanels:1.0.19")
+    implementation("com.bylazar:fullpanels:1.0.20")
     implementation("com.pedropathing:revhub:3.0.2")
     implementation("com.pedropathing:tuning:1.0.3")
     implementation("org.solverslib:core:0.3.6")
