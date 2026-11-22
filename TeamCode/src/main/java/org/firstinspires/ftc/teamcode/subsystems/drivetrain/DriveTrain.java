@@ -115,12 +115,12 @@ public class DriveTrain extends SubsystemBase {
     /**
      *
      * @param pose - a pose for the robot to go to
-     * @param pathType - a Function that creates a path from to point, for example: Paths::line
      * @return a FollowPathCommand that goes from robot position to inputted pose using the inputted pathType
      */
-    public Command driveTo(Pose pose, BiFunction<Pose,Pose,Path> pathType){
-        return drivePath(pathType.apply(follower.pose(),pose));
+    public Command driveTo(Pose pose){
+        return drivePath(Paths.line(follower.pose(),pose));
     }
+
 
     /**
      *

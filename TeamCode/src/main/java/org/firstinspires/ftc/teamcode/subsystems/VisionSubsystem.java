@@ -1,51 +1,84 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
+import org.firstinspires.ftc.teamcode.field.Field;
 import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagGameDatabase;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+
+import java.util.List;
 
 import static org.firstinspires.ftc.vision.VisionPortal.CameraState;
 
 
 @Configurable
-public class CameraSubsystem extends SubsystemBase {
+public class VisionSubsystem extends SubsystemBase {
+    public enum Pipeline {APRILTAG, OFF}
 
     private VisionPortal visionPortal;
+    private AprilTagProcessor aprilTagDetector;
     
     private final HardwareMap hardwareMap;
     
     public static Pipeline pipeline;
     public static String cameraName = "Webcam";
 
-    public enum  Pipeline {APRILTAG,OFF}
 
-    public CameraSubsystem(HardwareMap hardwareMap, Pipeline pipeline) {
+
+    private int numOfConsDet = 0;
+
+    public VisionSubsystem(HardwareMap hardwareMap, Pipeline pipeline) {
         super();
         this.hardwareMap = hardwareMap;
-        CameraSubsystem.pipeline = pipeline;
+        VisionSubsystem.pipeline = pipeline;
     }
     @Override
     public void periodic(){
-        if (pipeline == Pipeline.OFF && visionPortal.getCameraState() != CameraState.CAMERA_DEVICE_READY){
+        if (pipeline == Pipeline.OFF && visionPortal.getCameraState() == CameraState.STREAMING){
             visionPortal.stopStreaming();
         } else if (pipeline == Pipeline.APRILTAG) {
-            if (visionPortal.getCameraState() != CameraState.STREAMING) {
+            if (visionPortal.getCameraState() == CameraState.CAMERA_DEVICE_READY) {
                 initAprilTag(hardwareMap);
                 visionPortal.resumeStreaming();
             }
-            detectIsTipped();
+            detectBasketTippedSide();
         }
     }
 
-    private void detectIsTipped() {
+    private void detectBasketTippedSide() {
+
+        List<AprilTagDetection> currentDetections = aprilTagDetector.getDetections();
+
+
+        for (AprilTagDetection detection: currentDetections) {
+
+            if (detection instanceof AprilTagClusterDetection && Field.elapsedTime.nanoseconds() - detection.frameAcquisitionNanoTime < Field.pictureValidNSAmount) {
+                AprilTagClusterDetection cluster = ((AprilTagClusterDetection) detection);
+                if (cluster.metadata.name.charAt(0) == Field.teamColor.ch && Math.abs(cluster.ftcPose.roll) < 90){
+                    numOfConsDet++;
+                } else if (numOfConsDet > 0){
+                    numOfConsDet--;
+                }
+            }
+
+        }
+
+        if (numOfConsDet == 0){
+            Field.currentBasketSideUp = Field.BasketSideUp.TRANSITION;
+
+        }
+
+
     }
 
     private void initAprilTag(HardwareMap hardwareMap) {
-        AprilTagProcessor aprilTagDetector = new AprilTagProcessor.Builder()
+         aprilTagDetector = new AprilTagProcessor.Builder()
                 // The following default settings are available to un-comment and edit as needed.
                 //.setDrawAxes(false)
                 //.setDrawCubeProjection(false)

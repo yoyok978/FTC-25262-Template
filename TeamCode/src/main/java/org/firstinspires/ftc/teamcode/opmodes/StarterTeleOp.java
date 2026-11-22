@@ -47,9 +47,8 @@ public class StarterTeleOp extends RobotCommandOpMode {
                 () -> fieldCentric
                 ));
         drive.setSpeedMult(1);
-        BiFunction<Pose,Pose, Path> linePath = Paths::line;
 
-        drive.driveTo(resetPose, linePath);
+        drive.driveTo(resetPose);
     }
     private static double deadband(double value) { return Math.abs(value) < 0.05 ? 0 : value; }
 
