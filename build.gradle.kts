@@ -21,6 +21,7 @@ dependencies {
     implementation("com.pedropathing:tuning:1.0.3")
     implementation("org.solverslib:core:0.3.6")
     implementation("org.solverslib:pedroPathing:0.3.6")
+    implementation("com.skeletonarmyftc.marrow:core:1.2.5")
 }
 
 android {
