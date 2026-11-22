@@ -6,36 +6,37 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * Used To save and compute known game field state during a match
  */
 public class Field {
-    public enum TeamColor {
-        RED('R'), BLUE('B'), UNINITIALIZED('U');
+    public enum Alliance {
+        RED('R'), BLUE('B');
         public final char ch;
 
-        TeamColor(char b) {
+        Alliance(char b) {
             this.ch = b;
         }
     }
 
-    public enum BasketSideUp {AUDIENCE, SCORING, TRANSITION, UNKNOWN}
+    public enum HiveSideUp {AUDIENCE, SCORING, TRANSITION}
 
-    public static TeamColor teamColor = TeamColor.UNINITIALIZED;
-    public static BasketSideUp lastBasketSideUp = BasketSideUp.UNKNOWN;
-    public static BasketSideUp currentBasketSideUp = BasketSideUp.UNKNOWN;
+    // To change in config OpMode, default is RED
+    public static Alliance alliance = Alliance.RED;
+    public static HiveSideUp lastKnownHiveSideUp = HiveSideUp.AUDIENCE;
+    public static HiveSideUp currentHiveSideUp = HiveSideUp.AUDIENCE;
 
 
     public static ElapsedTime elapsedTime = new ElapsedTime(ElapsedTime.MILLIS_IN_NANO);
-    public static int pictureValidNSAmount = 1000;
+    public static int minDetectionsForCertainty = 1000;
 
     /**
      * Tips the basket, UNKNOWN remains UNKNOWN
      *
      * @return new side pointing up
      */
-    public static BasketSideUp tipBasket() {
+    public static HiveSideUp tipBasket() {
 
-        if (Field.currentBasketSideUp == BasketSideUp.AUDIENCE)
-            currentBasketSideUp = BasketSideUp.SCORING;
-        else if (currentBasketSideUp == BasketSideUp.SCORING)
-            currentBasketSideUp = BasketSideUp.AUDIENCE;
-        return currentBasketSideUp;
+        if (Field.lastKnownHiveSideUp == HiveSideUp.AUDIENCE)
+            lastKnownHiveSideUp = HiveSideUp.SCORING;
+        else if (lastKnownHiveSideUp == HiveSideUp.SCORING)
+            lastKnownHiveSideUp = HiveSideUp.AUDIENCE;
+        return lastKnownHiveSideUp;
     }
 }

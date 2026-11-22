@@ -1,9 +1,8 @@
-package org.firstinspires.ftc.teamcode.subsystems;
+package org.firstinspires.ftc.teamcode.subsystems.vision;
 
 import com.bylazar.configurables.annotations.Configurable;
-import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.seattlesolvers.solverslib.command.SubsystemBase;
+import com.seattlesolvers.solverslib.command.*;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.teamcode.field.Field;
 import org.firstinspires.ftc.vision.VisionPortal;
@@ -47,7 +46,6 @@ public class VisionSubsystem extends SubsystemBase {
                 initAprilTag(hardwareMap);
                 visionPortal.resumeStreaming();
             }
-            detectBasketTippedSide();
         }
     }
 
@@ -58,9 +56,9 @@ public class VisionSubsystem extends SubsystemBase {
 
         for (AprilTagDetection detection: currentDetections) {
 
-            if (detection instanceof AprilTagClusterDetection && Field.elapsedTime.nanoseconds() - detection.frameAcquisitionNanoTime < Field.pictureValidNSAmount) {
+            if (detection instanceof AprilTagClusterDetection && Field.elapsedTime.nanoseconds() - detection.frameAcquisitionNanoTime < Field.minDetectionsForCertainty) {
                 AprilTagClusterDetection cluster = ((AprilTagClusterDetection) detection);
-                if (cluster.metadata.name.charAt(0) == Field.teamColor.ch && Math.abs(cluster.ftcPose.roll) < 90){
+                if (cluster.metadata.name.charAt(0) == Field.alliance.ch && Math.abs(cluster.ftcPose.roll) < 90){
                     numOfConsDet++;
                 } else if (numOfConsDet > 0){
                     numOfConsDet--;
@@ -70,11 +68,28 @@ public class VisionSubsystem extends SubsystemBase {
         }
 
         if (numOfConsDet == 0){
-            Field.currentBasketSideUp = Field.BasketSideUp.TRANSITION;
+            Field.currentHiveSideUp = Field.HiveSideUp.TRANSITION;
 
         }
 
 
+    }
+
+    public Command updatedHiveTippedSide(){
+        return new ParallelRaceGroup(
+                new WaitCommand(100),
+                new LambdaCommand()
+                        .setInitialize(() -> {this.numOfConsDet = 0;})
+                        .setExecute(this::detectBasketTippedSide)
+                        .setIsFinished(() -> numOfConsDet > Field.minDetectionsForCertainty)
+                        .setEnd(this::tryTip)
+                );
+    }
+
+    private void tryTip() {
+        if (numOfConsDet < Field.minDetectionsForCertainty) {
+            Field.tipBasket();
+        }
     }
 
     private void initAprilTag(HardwareMap hardwareMap) {
