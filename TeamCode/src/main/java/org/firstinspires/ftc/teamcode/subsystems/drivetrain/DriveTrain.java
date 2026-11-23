@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.subsystems.drivetrain;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.JoinedTelemetry;
 import com.pedropathing.api.Paths;
+import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.drivetrain.DrivePowers;
@@ -14,28 +15,42 @@ import com.seattlesolvers.solverslib.command.RunCommand;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
+import com.skeletonarmy.marrow.weaver.PathConfig;
+import com.skeletonarmy.marrow.weaver.PathResult;
+import com.skeletonarmy.marrow.weaver.PedroPathingConverter;
+import com.skeletonarmy.marrow.weaver.Weaver;
+import org.firstinspires.ftc.teamcode.field.Field;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
-import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 @Configurable
 public class DriveTrain extends SubsystemBase {
     private final Follower follower;
+    private static final PoseFactory POSE_FACTORY = PoseFactory.degrees();
+    private final JoinedTelemetry joinedTelemetry;
 
     private boolean isReversed = false;
     public static double speedMult = 0.75;
 
 
-
-    public DriveTrain(HardwareMap hardwareMap, Pose startingPose) {
+    public DriveTrain(HardwareMap hardwareMap, Pose startingPose, JoinedTelemetry joinedTelemetry) {
         super();
+
+        if (Field.alliance == Field.Alliance.BLUE)
+            POSE_FACTORY.mirrorAroundPoint(70.75,70.75);
 
         follower = Constants.create(hardwareMap);
         follower.setPose(startingPose);
         follower.manual(DrivePowers.zero());
 
+        Weaver.setConfig(new PathConfig()
+                .intakeWidth(7.0)
+                .robotWidth(18.0)
+                .robotHeight(18.0));
+
+        this.joinedTelemetry = joinedTelemetry;
     }
 
     /**
@@ -115,12 +130,12 @@ public class DriveTrain extends SubsystemBase {
     /**
      *
      * @param pose - a pose for the robot to go to
-     * @param pathType - a Function that creates a path from to point, for example: Paths::line
      * @return a FollowPathCommand that goes from robot position to inputted pose using the inputted pathType
      */
-    public Command driveTo(Pose pose, BiFunction<Pose,Pose,Path> pathType){
-        return drivePath(pathType.apply(follower.pose(),pose));
+    public Command driveTo(Pose pose){
+        return drivePath(Paths.line(follower.pose(),pose));
     }
+
 
     /**
      *
@@ -131,12 +146,34 @@ public class DriveTrain extends SubsystemBase {
         return drivePath(Paths.through(through));
     }
 
+    public Command driveToShoot(){
+        // If there is a need to change sides, mirror the pose factory and the rest of the code stays the same
+        if (Field.currentHiveSideUp == Field.HiveSideUp.TRANSITION) {
+            POSE_FACTORY.mirrorY(70.75);
+        }
+
+        //TODO put correct Shooting pose
+        Pose shootPose = POSE_FACTORY.of(Pose.zero().x(),Pose.zero().y(),Pose.zero().heading());
+
+        PathResult result = Weaver.builder()
+                .start(PedroPathingConverter.toPoint(follower.pose()))
+                .targets(
+                        // Shoot Pose
+                        PedroPathingConverter.toPoint(POSE_FACTORY.of(0,0,0))
+                )
+                // TODO add correct obstacles
+//                .obstacles()
+                .build();
+
+        return new FollowPathCommand(follower,PedroPathingConverter.toPath(result));
+    }
 
 
     @Override
     public void periodic() {
         // This runs automatically every loop cycle through the Command Scheduler!
         follower.update();
+        telemetryDebug(joinedTelemetry);
     }
 
     /**
