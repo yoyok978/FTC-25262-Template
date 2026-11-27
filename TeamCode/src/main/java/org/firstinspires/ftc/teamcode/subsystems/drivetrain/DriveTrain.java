@@ -19,6 +19,8 @@ import com.skeletonarmy.marrow.weaver.PathConfig;
 import com.skeletonarmy.marrow.weaver.PathResult;
 import com.skeletonarmy.marrow.weaver.PedroPathingConverter;
 import com.skeletonarmy.marrow.weaver.Weaver;
+import com.skeletonarmy.marrow.zones.CompositeZone;
+
 import org.firstinspires.ftc.teamcode.field.Field;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
@@ -155,14 +157,15 @@ public class DriveTrain extends SubsystemBase {
         //TODO put correct Shooting pose
         Pose shootPose = POSE_FACTORY.of(Pose.zero().x(),Pose.zero().y(),Pose.zero().heading());
 
+        CompositeZone flowers_zone = new CompositeZone(Field.flowers);
+        CompositeZone hive_base_zone = new CompositeZone(Field.hive_base);
+
         PathResult result = Weaver.builder()
                 .start(PedroPathingConverter.toPoint(follower.pose()))
                 .targets(
-                        // Shoot Pose
-                        PedroPathingConverter.toPoint(POSE_FACTORY.of(0,0,0))
+                        PedroPathingConverter.toPoint(shootPose)
                 )
-                // TODO add correct obstacles
-//                .obstacles()
+                .obstacles(flowers_zone, hive_base_zone)
                 .build();
 
         return new FollowPathCommand(follower,PedroPathingConverter.toPath(result));
@@ -187,5 +190,4 @@ public class DriveTrain extends SubsystemBase {
         telemetry.addData("Reverse Mode", isReversed ? "ACTIVE" : "DISABLED");
 
     }
-
 }

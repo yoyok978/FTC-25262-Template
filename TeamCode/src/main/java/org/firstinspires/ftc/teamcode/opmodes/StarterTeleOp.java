@@ -35,7 +35,7 @@ public class StarterTeleOp extends RobotCommandOpMode {
         reset();
         fieldCentric = false;
         joined = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
-        drive = new DriveTrain(hardwareMap, Pose.zero());
+        drive = new DriveTrain(hardwareMap, Pose.zero(), joined);
         GamepadEx driverGamepad = new GamepadEx(gamepad1);
         driverGamepad.getGamepadButton(GamepadKeys.Button.X).whenPressed(() -> fieldCentric = !fieldCentric);
         driverGamepad.getGamepadButton(GamepadKeys.Button.DPAD_UP).whenPressed(drive.resetOdometryCommand(resetPose));

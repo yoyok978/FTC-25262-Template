@@ -37,14 +37,14 @@ public class TestTeleOp extends OpMode {
         if (result != null) {
             if (result.isValid()) {
                 Pose3D botpose = result.getBotpose();
-                tel.addData("tx", result.getTx());
-                tel.addData("ty", result.getTy());
-                tel.addData("Botpose", botpose.toString());
 
                 List<LLResultTypes.FiducialResult> barcodeResults = result.getFiducialResults();
+                tel.addData("Barcodes", barcodeResults.size());
                 for (LLResultTypes.FiducialResult br : barcodeResults) {
-                    telemetry.addData("Barcode", "Data: %s", br.getFiducialId());
+                    tel.addData("Barcode", "Data: %s", br.getFiducialId());
+                    double y = br.getTargetPoseCameraSpace().getPosition().y;
                 }
+                tel.update();
             }
         }
     }

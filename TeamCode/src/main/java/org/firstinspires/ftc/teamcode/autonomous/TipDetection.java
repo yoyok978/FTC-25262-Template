@@ -7,6 +7,7 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.seattlesolvers.solverslib.command.*;
 import org.firstinspires.ftc.teamcode.RobotCommandOpMode;
+import org.firstinspires.ftc.teamcode.field.Field;
 import org.firstinspires.ftc.teamcode.subsystems.vision.VisionSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.drivetrain.DriveTrain;
 
@@ -33,16 +34,30 @@ public class TipDetection extends RobotCommandOpMode {
         driveTrain = new DriveTrain(hardwareMap, startingPose, joinedTelemetry);
 
 
+        // TODO: implement a command for the shooter
+        Command shootCommand = new InstantCommand(() -> {
+            joinedTelemetry.addData("ARAD:", "Shooting");
+            joinedTelemetry.update();
+        });
+        Field.HiveSideUp lastSideUp = Field.lastKnownHiveSideUp;
 
 
+        Command hiveRoutine = new SequentialCommandGroup(
+                driveTrain.driveToShoot(),
+                visionSubsystem.updatedHiveTippedSide()
+        );
 
-        Command shootRoutine = new SequentialCommandGroup(
-                visionSubsystem.updatedHiveTippedSide(),
-                driveTrain.driveToShoot());
+        Command shootRoutine = new ConditionalCommand(
+                shootCommand,
+                hiveRoutine,
+                () -> lastSideUp == Field.lastKnownHiveSideUp
+        );
 
         Command fullAutoRoutine = Commands.sequence(
                 new RepeatCommand(shootRoutine)
         );
+        joinedTelemetry.addData("Status", "Scheduling");
+        joinedTelemetry.update();
 
         schedule(fullAutoRoutine);
 
@@ -62,6 +77,4 @@ public class TipDetection extends RobotCommandOpMode {
         joinedTelemetry.update();
 
     }
-
-
 }

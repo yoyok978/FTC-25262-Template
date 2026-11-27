@@ -69,10 +69,7 @@ public class VisionSubsystem extends SubsystemBase {
 
         if (numOfConsDet == 0){
             Field.currentHiveSideUp = Field.HiveSideUp.TRANSITION;
-
         }
-
-
     }
 
     public Command updatedHiveTippedSide(){
@@ -81,7 +78,7 @@ public class VisionSubsystem extends SubsystemBase {
                 new LambdaCommand()
                         .setInitialize(() -> {this.numOfConsDet = 0;})
                         .setExecute(this::detectBasketTippedSide)
-                        .setIsFinished(() -> numOfConsDet > Field.minDetectionsForCertainty)
+                        .setIsFinished(() -> numOfConsDet <= Field.minDetectionsForCertainty)
                         .setEnd(this::tryTip)
                 );
     }
