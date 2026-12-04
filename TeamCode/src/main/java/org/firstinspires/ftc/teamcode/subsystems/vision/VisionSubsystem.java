@@ -14,10 +14,6 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagGameDatabase;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 
-import java.util.List;
-
-import static org.firstinspires.ftc.vision.VisionPortal.CameraState;
-
 
 @Configurable
 public class VisionSubsystem extends SubsystemBase {
@@ -25,7 +21,7 @@ public class VisionSubsystem extends SubsystemBase {
     JoinedTelemetry telemetry;
 
     private static final int CLUSTER_PIPELINE = 1;
-    public static double CAMERA_PITCH = 45;
+    public static double CAMERA_PITCH = 35.6;
 
     public static final int NO_TAG = -1;
     private static final int CLUSTER_ID = 0, NUM_TAGS = 1, RANGE = 2, BEARING = 3,
@@ -40,6 +36,7 @@ public class VisionSubsystem extends SubsystemBase {
     private double stickerPitch = 0;
     private double roll = 0;
     private double latency = 0;
+    private long timeSinceLastFrame = 0;
 
 
 
@@ -88,6 +85,11 @@ public class VisionSubsystem extends SubsystemBase {
             roll = 0;
             latency = 0;
         }
+
+        long timeSinceLastFrame = (limelight != null) ? limelight.getTimeSinceLastUpdate() : Long.MAX_VALUE;
+        if (timeSinceLastFrame < this.timeSinceLastFrame && clusterId != NO_TAG)
+            numOfConsDet++;
+
     }
 
     public void setAlliance(Field.Alliance alliance) {
@@ -105,7 +107,7 @@ public class VisionSubsystem extends SubsystemBase {
 
             if (detection instanceof AprilTagClusterDetection && Field.elapsedTime.nanoseconds() - detection.frameAcquisitionNanoTime < Field.minDetectionsForCertainty) {
                 AprilTagClusterDetection cluster = ((AprilTagClusterDetection) detection);
-                if (cluster.metadata.name.charAt(0) == Field.alliance.ch && Math.abs(cluster.ftcPose.roll) < 90){
+                if (cluster.metadata.name.charAt(0) == Field.alliance.ch){
                     numOfConsDet++;
                 } else if (numOfConsDet > 0){
                     numOfConsDet--;
