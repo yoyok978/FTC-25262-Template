@@ -20,26 +20,30 @@ public class TipDetection extends RobotCommandOpMode {
 
     private DriveTrain driveTrain;
     private VisionSubsystem visionSubsystem;
+    private Field.HiveSideUp lastSideUp;
 
-    public static Pose startingPose = Pose.zero();
+    public static Pose startingPose = new Pose(8, 104, 0);
 
 
     @Override
     public void initialize() {
         super.reset();
 
-
         joinedTelemetry = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
-        visionSubsystem = new VisionSubsystem(hardwareMap, VisionSubsystem.Pipeline.APRILTAG);
+        visionSubsystem = new VisionSubsystem(hardwareMap, joinedTelemetry);
         driveTrain = new DriveTrain(hardwareMap, startingPose, joinedTelemetry);
 
 
         // TODO: implement a command for the shooter
         Command shootCommand = new InstantCommand(() -> {
-            joinedTelemetry.addData("ARAD:", "Shooting");
+            joinedTelemetry.addData("ARAD", "Shooting");
+            joinedTelemetry.addData("Tipped side", Field.lastKnownHiveSideUp);
+            joinedTelemetry.addData("last side", lastSideUp);
             joinedTelemetry.update();
+            Field.tipBasket(); // TODO: Remove
         });
-        Field.HiveSideUp lastSideUp = Field.lastKnownHiveSideUp;
+
+        lastSideUp = Field.lastKnownHiveSideUp;
 
 
         Command hiveRoutine = new SequentialCommandGroup(
@@ -72,9 +76,8 @@ public class TipDetection extends RobotCommandOpMode {
         // Must call super.run() so the CommandScheduler executes scheduled commands
         super.run();
 
-
-        //Telemetry
+        joinedTelemetry.addData("Tipped side", Field.lastKnownHiveSideUp);
+        joinedTelemetry.addData("last side", lastSideUp);
         joinedTelemetry.update();
-
     }
 }

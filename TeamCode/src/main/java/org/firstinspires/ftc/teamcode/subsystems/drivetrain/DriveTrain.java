@@ -15,10 +15,7 @@ import com.seattlesolvers.solverslib.command.RunCommand;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
-import com.skeletonarmy.marrow.weaver.PathConfig;
-import com.skeletonarmy.marrow.weaver.PathResult;
-import com.skeletonarmy.marrow.weaver.PedroPathingConverter;
-import com.skeletonarmy.marrow.weaver.Weaver;
+import com.skeletonarmy.marrow.weaver.*;
 import com.skeletonarmy.marrow.zones.CompositeZone;
 
 import org.firstinspires.ftc.teamcode.field.Field;
@@ -150,20 +147,19 @@ public class DriveTrain extends SubsystemBase {
 
     public Command driveToShoot(){
         // If there is a need to change sides, mirror the pose factory and the rest of the code stays the same
-        if (Field.currentHiveSideUp == Field.HiveSideUp.TRANSITION) {
+        if (Field.lastKnownHiveSideUp == Field.HiveSideUp.TRANSITION) {
             POSE_FACTORY.mirrorY(70.75);
         }
 
-        //TODO put correct Shooting pose
-        Pose shootPose = POSE_FACTORY.of(Pose.zero().x(),Pose.zero().y(),Pose.zero().heading());
+        Pose shootPose = Field.getPointFromSide(Field.lastKnownHiveSideUp);
 
         CompositeZone flowers_zone = new CompositeZone(Field.flowers);
         CompositeZone hive_base_zone = new CompositeZone(Field.hive_base);
 
         PathResult result = Weaver.builder()
                 .start(PedroPathingConverter.toPoint(follower.pose()))
-                .targets(
-                        PedroPathingConverter.toPoint(shootPose)
+                .addTarget(
+                        PedroPathingConverter.toPoint(shootPose), HeadingPolicy.LOCKED
                 )
                 .obstacles(flowers_zone, hive_base_zone)
                 .build();
@@ -184,10 +180,7 @@ public class DriveTrain extends SubsystemBase {
      * @param telemetry Robot Telemetry
      */
     public void telemetryDebug(JoinedTelemetry telemetry) {
-        telemetry.addData("Robot Pose", follower.pose().toString());
-        telemetry.addData("Robot Velocity", follower.velocity().toString());
         telemetry.addData("Follower Mode", follower.mode());
         telemetry.addData("Reverse Mode", isReversed ? "ACTIVE" : "DISABLED");
-
     }
 }
