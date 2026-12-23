@@ -3,13 +3,14 @@ package org.firstinspires.ftc.teamcode.subsystems.drivetrain;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.JoinedTelemetry;
 import com.pedropathing.api.Paths;
-import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.seattlesolvers.solverslib.command.Command;
+import com.seattlesolvers.solverslib.command.Commands;
+import com.seattlesolvers.solverslib.command.DeferredCommand;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.RunCommand;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
@@ -21,13 +22,13 @@ import com.skeletonarmy.marrow.zones.CompositeZone;
 import org.firstinspires.ftc.teamcode.field.Field;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
+import java.util.Collections;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 @Configurable
 public class DriveTrain extends SubsystemBase {
     private final Follower follower;
-    private static final PoseFactory POSE_FACTORY = PoseFactory.degrees();
     private final JoinedTelemetry joinedTelemetry;
 
     private boolean isReversed = false;
@@ -36,9 +37,6 @@ public class DriveTrain extends SubsystemBase {
 
     public DriveTrain(HardwareMap hardwareMap, Pose startingPose, JoinedTelemetry joinedTelemetry) {
         super();
-
-        if (Field.alliance == Field.Alliance.BLUE)
-            POSE_FACTORY.mirrorAroundPoint(70.75,70.75);
 
         follower = Constants.create(hardwareMap);
         follower.setPose(startingPose);
@@ -145,14 +143,29 @@ public class DriveTrain extends SubsystemBase {
         return drivePath(Paths.through(through));
     }
 
-    public Command driveToShoot(){
-        // If there is a need to change sides, mirror the pose factory and the rest of the code stays the same
-        if (Field.lastKnownHiveSideUp == Field.HiveSideUp.TRANSITION) {
-            POSE_FACTORY.mirrorY(70.75);
-        }
+    /** Rebuilds the route from the current pose each time the search changes sides. */
+    public Command driveToShoot() {
+        return new DeferredCommand(() -> {
+            Field.HiveSide target = Field.lastKnownHiveSideUp;
+            Pose destination = Field.getPointFromSide(target);
+            if (Field.robotSide == target && follower.pose().distance(destination) < 1) {
+                return Commands.none();
+            }
 
-        Pose shootPose = Field.getPointFromSide(Field.lastKnownHiveSideUp);
+            Field.robotSide = Field.HiveSide.TRANSITION;
+            return new FollowPathCommand(follower, shootingPath(destination)) {
+                @Override
+                public void end(boolean interrupted) {
+                    super.end(interrupted);
+                    // A cancelled drive can't confirm arrival at either shooting position.
+                    if (!interrupted) Field.robotSide = target;
+                }
+            };
+        }, Collections.singletonList(this));
+    }
 
+    /** Plans around the flowers and hive bases in absolute field coordinates. */
+    private Path shootingPath(Pose shootPose) {
         CompositeZone flowers_zone = new CompositeZone(Field.flowers);
         CompositeZone hive_base_zone = new CompositeZone(Field.hive_base);
 
@@ -164,7 +177,7 @@ public class DriveTrain extends SubsystemBase {
                 .obstacles(flowers_zone, hive_base_zone)
                 .build();
 
-        return new FollowPathCommand(follower,PedroPathingConverter.toPath(result));
+        return PedroPathingConverter.toPath(result);
     }
 
 
