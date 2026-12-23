@@ -5,6 +5,7 @@ import com.bylazar.telemetry.JoinedTelemetry;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.seattlesolvers.solverslib.command.*;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.field.Field;
@@ -30,7 +31,7 @@ public class VisionSubsystem extends SubsystemBase {
     private double stickerPitch = 0;
     private double roll = 0;
     private double latency = 0;
-    private long timeSinceLastFrame = 0;
+    private double lastFrameTimestamp = Double.NaN;
     private int consecutiveNegDetections = 0;
 
     public VisionSubsystem(HardwareMap hardwareMap, JoinedTelemetry telemetry, Telemetry normalTelemetry) {
@@ -49,10 +50,14 @@ public class VisionSubsystem extends SubsystemBase {
     }
 
     public void per() {
-        joinedTelemetry.addData("ng", this.consecutiveNegDetections);
-        joinedTelemetry.update();
         LLResult result = (limelight != null) ? limelight.getLatestResult() : null;
-        double[] py = (result != null) ? result.getPythonOutput() : null;
+        if (result == null) return;
+
+        // The scheduler can poll the same camera frame multiple times.
+        double timestamp = result.getTimestamp();
+        if (timestamp == 0 || timestamp == lastFrameTimestamp) return;
+        lastFrameTimestamp = timestamp;
+        double[] py = result.getPythonOutput();
 
         if (py != null && py.length >= 8 && py[CLUSTER_ID] >= 0) {
             clusterId = (int) py[CLUSTER_ID];
@@ -78,15 +83,9 @@ public class VisionSubsystem extends SubsystemBase {
             latency = 0;
         }
 
-        long timeSinceLastFrame = (limelight != null) ? limelight.getTimeSinceLastUpdate() : Long.MAX_VALUE;
-        if (timeSinceLastFrame > this.timeSinceLastFrame)
-            return;
-
+        consecutiveNegDetections = clusterId == NO_TAG ? consecutiveNegDetections + 1 : 0;
+        joinedTelemetry.addData("ng", consecutiveNegDetections);
         joinedTelemetry.update();
-        if (clusterId != NO_TAG)
-            this.consecutiveNegDetections = 0;
-        else
-            ++this.consecutiveNegDetections;
     }
 
     public void setAlliance(Field.Alliance alliance) {
@@ -96,34 +95,17 @@ public class VisionSubsystem extends SubsystemBase {
     }
 
     public Command updatedHiveTippedSide() {
-        return new ParallelRaceGroup(
-                new WaitCommand(10000),
-//                new LambdaCommand()
-//                        .setExecute(this::per)
-//                        .setIsFinished(() -> {
-//                            System.out.println("NEG: " + this.consecutiveNegDetections);
-//                            return this.consecutiveNegDetections >= Field.minNegativeDetections;
-//                        })
-//                        .setEnd(this::tryTip)
-                new TipDetCommand(this)
-        );
+        // SolversLib 0.3.6 skips end(false) for the winner of ParallelRaceGroup (also withTimeout).
+        return new TipDetCommand();
     }
 
-    private void tryTip() {
-        System.out.println( "SideUp" + Field.lastKnownHiveSideUp + " NG" + this.consecutiveNegDetections);
-        if (this.consecutiveNegDetections >= 0 /*Field.minNegativeDetections*/) {
-            System.out.println(Field.lastKnownHiveSideUp);
-            Field.tipBasket();
-            System.out.println(Field.lastKnownHiveSideUp);
-            System.out.println( "SideUp" + Field.lastKnownHiveSideUp + " NG" + this.consecutiveNegDetections);
-        }
-        this.consecutiveNegDetections = 0;
-    }
+    class TipDetCommand extends CommandBase {
+        private final ElapsedTime timer = new ElapsedTime();
 
-    class TipDetCommand extends CommandBase{
-        VisionSubsystem visionSubsystem;
-        TipDetCommand(VisionSubsystem visionSubsystem) {
-            this.visionSubsystem = visionSubsystem;
+        @Override
+        public void initialize() {
+            consecutiveNegDetections = 0;
+            timer.reset();
         }
 
         @Override
@@ -133,13 +115,14 @@ public class VisionSubsystem extends SubsystemBase {
 
         @Override
         public void end(boolean interrupted) {
-            tryTip();
+            if (!interrupted && consecutiveNegDetections >= Field.minNegativeDetections) {
+                Field.tipBasket();
+            }
         }
 
         @Override
         public boolean isFinished() {
-            System.out.println("NEG: " + visionSubsystem.consecutiveNegDetections);
-            return visionSubsystem.consecutiveNegDetections >= Field.minNegativeDetections;
+            return consecutiveNegDetections >= Field.minNegativeDetections || timer.seconds() >= 10;
         }
     }
 }
