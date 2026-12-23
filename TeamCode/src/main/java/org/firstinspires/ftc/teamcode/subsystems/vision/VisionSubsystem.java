@@ -98,13 +98,14 @@ public class VisionSubsystem extends SubsystemBase {
     public Command updatedHiveTippedSide() {
         return new ParallelRaceGroup(
                 new WaitCommand(10000),
-                new LambdaCommand()
-                        .setExecute(this::per)
-                        .setIsFinished(() -> {
-                            System.out.println("NEG: " + this.consecutiveNegDetections);
-                            return this.consecutiveNegDetections >= Field.minNegativeDetections;
-                        })
-                        .setEnd(this::tryTip)
+//                new LambdaCommand()
+//                        .setExecute(this::per)
+//                        .setIsFinished(() -> {
+//                            System.out.println("NEG: " + this.consecutiveNegDetections);
+//                            return this.consecutiveNegDetections >= Field.minNegativeDetections;
+//                        })
+//                        .setEnd(this::tryTip)
+                new TipDetCommand(this)
         );
     }
 
@@ -117,5 +118,28 @@ public class VisionSubsystem extends SubsystemBase {
             System.out.println( "SideUp" + Field.lastKnownHiveSideUp + " NG" + this.consecutiveNegDetections);
         }
         this.consecutiveNegDetections = 0;
+    }
+
+    class TipDetCommand extends CommandBase{
+        VisionSubsystem visionSubsystem;
+        TipDetCommand(VisionSubsystem visionSubsystem) {
+            this.visionSubsystem = visionSubsystem;
+        }
+
+        @Override
+        public void execute() {
+            per();
+        }
+
+        @Override
+        public void end(boolean interrupted) {
+            tryTip();
+        }
+
+        @Override
+        public boolean isFinished() {
+            System.out.println("NEG: " + visionSubsystem.consecutiveNegDetections);
+            return visionSubsystem.consecutiveNegDetections >= Field.minNegativeDetections;
+        }
     }
 }
