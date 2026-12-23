@@ -33,6 +33,7 @@ public class VisionSubsystem extends SubsystemBase {
     private double latency = 0;
     private double lastFrameTimestamp = Double.NaN;
     private int consecutiveNegDetections = 0;
+    private boolean waitingForTag;
 
     public VisionSubsystem(HardwareMap hardwareMap, JoinedTelemetry telemetry, Telemetry normalTelemetry) {
         super();
@@ -83,7 +84,12 @@ public class VisionSubsystem extends SubsystemBase {
             latency = 0;
         }
 
-        consecutiveNegDetections = clusterId == NO_TAG ? consecutiveNegDetections + 1 : 0;
+        if (clusterId != NO_TAG) {
+            waitingForTag = false;
+            consecutiveNegDetections = 0;
+        } else if (!waitingForTag) {
+            consecutiveNegDetections++;
+        }
         joinedTelemetry.addData("ng", consecutiveNegDetections);
         joinedTelemetry.update();
     }
@@ -116,6 +122,8 @@ public class VisionSubsystem extends SubsystemBase {
         @Override
         public void end(boolean interrupted) {
             if (!interrupted && consecutiveNegDetections >= Field.minNegativeDetections) {
+                // One continuous loss of sight must not trigger another drive on the next repeat.
+                waitingForTag = true;
                 Field.tipBasket();
             }
         }
