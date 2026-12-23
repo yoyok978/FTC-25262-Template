@@ -33,6 +33,7 @@ public class TipDetection extends RobotCommandOpMode {
 
         joinedTelemetry = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
         visionSubsystem = new VisionSubsystem(hardwareMap, joinedTelemetry, telemetry);
+        visionSubsystem.setAlliance(Field.alliance);
         driveTrain = new DriveTrain(hardwareMap, startingPose, joinedTelemetry);
         positionedSide = null;
 
@@ -53,17 +54,17 @@ public class TipDetection extends RobotCommandOpMode {
             );
         }, Collections.singletonList(driveTrain));
 
-        // The first pass drives to the initial side. Later passes use the latest vision result.
-        Command shootOrDrive = new ConditionalCommand(
-                shootCommand,
-                reposition,
-                () -> positionedSide == Field.lastKnownHiveSideUp
+        // Shooting once must not restart detection or erase a partially observed tip.
+        Command watchForTip = new ParallelDeadlineGroup(
+                visionSubsystem.updatedHiveTippedSide(),
+                new SequentialCommandGroup(
+                        new WaitCommand(10_000),
+                        new WaitUntilCommand(visionSubsystem::hasShootingTarget),
+                        shootCommand
+                )
         );
 
-        schedule(new RepeatCommand(new SequentialCommandGroup(
-                shootOrDrive,
-                visionSubsystem.updatedHiveTippedSide()
-        )));
+        schedule(new RepeatCommand(new SequentialCommandGroup(reposition, watchForTip)));
     }
 
 

@@ -33,7 +33,9 @@ public class VisionSubsystem extends SubsystemBase {
     private double latency = 0;
     private double lastFrameTimestamp = Double.NaN;
     private int consecutiveNegDetections = 0;
-    private boolean waitingForTag;
+    private boolean seenCurrentSide;
+    private Field.HiveSideUp observedSide;
+    private final ElapsedTime frameAge = new ElapsedTime();
 
     public VisionSubsystem(HardwareMap hardwareMap, JoinedTelemetry telemetry, Telemetry normalTelemetry) {
         super();
@@ -50,7 +52,7 @@ public class VisionSubsystem extends SubsystemBase {
         telemetry.update();
     }
 
-    public void per() {
+    private void readFrame() {
         LLResult result = (limelight != null) ? limelight.getLatestResult() : null;
         if (result == null) return;
 
@@ -58,6 +60,7 @@ public class VisionSubsystem extends SubsystemBase {
         double timestamp = result.getTimestamp();
         if (timestamp == 0 || timestamp == lastFrameTimestamp) return;
         lastFrameTimestamp = timestamp;
+        frameAge.reset();
         double[] py = result.getPythonOutput();
 
         if (py != null && py.length >= 8 && py[CLUSTER_ID] >= 0) {
@@ -71,7 +74,6 @@ public class VisionSubsystem extends SubsystemBase {
             roll = py[ROLL];
             latency = result.getCaptureLatency() + result.getTargetingLatency();
 
-            //        Math.abs(py[ROLL]) < 90 ? "right-side up" : "upside down");
         } else {
             clusterId = NO_TAG;
             numTags = 0;
@@ -84,14 +86,30 @@ public class VisionSubsystem extends SubsystemBase {
             latency = 0;
         }
 
-        if (clusterId != NO_TAG) {
-            waitingForTag = false;
+        // apriltag_cluster_upright.py reports an upright cluster or -1 for no target.
+        observedSide = uprightSide();
+        if (observedSide == Field.lastKnownHiveSideUp) {
+            seenCurrentSide = true;
             consecutiveNegDetections = 0;
-        } else if (!waitingForTag) {
+        } else if (observedSide != null ||
+                (seenCurrentSide && py != null && py.length >= 8 && py[CLUSTER_ID] == NO_TAG)) {
             consecutiveNegDetections++;
+        } else {
+            // Ignore empty SDK results and a tag that was already missing on arrival.
+            consecutiveNegDetections = 0;
         }
-        joinedTelemetry.addData("ng", consecutiveNegDetections);
-        joinedTelemetry.update();
+    }
+
+    private Field.HiveSideUp uprightSide() {
+        if (numTags <= 0) return null;
+        boolean red = Field.alliance == Field.Alliance.RED;
+        if (clusterId == (red ? 34 : 38)) return Field.HiveSideUp.AUDIENCE;
+        if (clusterId == (red ? 30 : 42)) return Field.HiveSideUp.SCORING;
+        return null;
+    }
+
+    public boolean hasShootingTarget() {
+        return observedSide == Field.lastKnownHiveSideUp && frameAge.seconds() <= 0.5;
     }
 
     public void setAlliance(Field.Alliance alliance) {
@@ -101,36 +119,51 @@ public class VisionSubsystem extends SubsystemBase {
     }
 
     public Command updatedHiveTippedSide() {
-        // SolversLib 0.3.6 skips end(false) for the winner of ParallelRaceGroup (also withTimeout).
         return new TipDetCommand();
     }
 
     class TipDetCommand extends CommandBase {
-        private final ElapsedTime timer = new ElapsedTime();
-
         @Override
         public void initialize() {
+            // The drive just ended. Discard the cached frame from before arrival.
+            LLResult cached = limelight == null ? null : limelight.getLatestResult();
+            lastFrameTimestamp = cached == null ? Double.NaN : cached.getTimestamp();
+            observedSide = null;
+            seenCurrentSide = false;
             consecutiveNegDetections = 0;
-            timer.reset();
+            frameAge.reset();
         }
 
         @Override
         public void execute() {
-            per();
+            if (frameAge.seconds() > 0.5) {
+                consecutiveNegDetections = 0;
+                observedSide = null;
+            }
+            readFrame();
+            joinedTelemetry.addData("ng", consecutiveNegDetections);
+            joinedTelemetry.addData("Cluster ID", clusterId);
+            joinedTelemetry.addData("Sticker pitch", stickerPitch);
+            joinedTelemetry.addData("Frame age (ms)", (long) frameAge.milliseconds());
+            joinedTelemetry.addData("Vision", observedSide != null ? observedSide.name()
+                    : seenCurrentSide ? "Target lost" : "Waiting for target");
         }
 
         @Override
         public void end(boolean interrupted) {
-            if (!interrupted && consecutiveNegDetections >= Field.minNegativeDetections) {
-                // One continuous loss of sight must not trigger another drive on the next repeat.
-                waitingForTag = true;
-                Field.tipBasket();
+            if (!interrupted && isFinished()) {
+                if (observedSide != null) {
+                    Field.lastKnownHiveSideUp = observedSide;
+                } else {
+                    Field.tipBasket();
+                }
             }
+            observedSide = null;
         }
 
         @Override
         public boolean isFinished() {
-            return consecutiveNegDetections >= Field.minNegativeDetections || timer.seconds() >= 10;
+            return consecutiveNegDetections >= Field.minNegativeDetections;
         }
     }
 }
