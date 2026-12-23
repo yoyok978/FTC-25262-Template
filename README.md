@@ -61,6 +61,7 @@ Do not add regular FullPanels alongside the Sloth variant. Open the root project
 | [08 Panels, Sloth and tuning](doc/guide/08-panels-tuning.md) | Browser connection, live versus snapshot settings and deployment |
 | [09 Troubleshooting](doc/guide/09-troubleshooting.md) | How to diagnose common setup, deployment and robot problems |
 | [10 Team workflow](doc/guide/10-workflow.md) | Copying examples, adding features, reviewing and measuring changes |
+| [11 Hive vision](doc/guide/11-hive-vision.md) | How camera readings, side changes and shooting commands fit together |
 
 ## Copyable examples
 
