@@ -6,20 +6,14 @@ import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.seattlesolvers.solverslib.command.*;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.field.Field;
-import org.firstinspires.ftc.vision.VisionPortal;
-import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagGameDatabase;
-import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 
 
 @Configurable
 public class VisionSubsystem extends SubsystemBase {
-
-    JoinedTelemetry telemetry;
-
+    Telemetry normalTelemetry;
+    JoinedTelemetry joinedTelemetry;
     private static final int CLUSTER_PIPELINE = 0;
     public static double CAMERA_PITCH = 35.6;
 
@@ -39,9 +33,10 @@ public class VisionSubsystem extends SubsystemBase {
     private long timeSinceLastFrame = 0;
     private int consecutiveNegDetections = 0;
 
-    public VisionSubsystem(HardwareMap hardwareMap, JoinedTelemetry telemetry) {
+    public VisionSubsystem(HardwareMap hardwareMap, JoinedTelemetry telemetry, Telemetry normalTelemetry) {
         super();
-        this.telemetry = telemetry;
+        this.joinedTelemetry = telemetry;
+        this.normalTelemetry = normalTelemetry;
         // Keep the robot running without vision if the Limelight isn't configured
         limelight = hardwareMap.tryGet(Limelight3A.class, "limelight");
         if (limelight != null) {
@@ -51,12 +46,11 @@ public class VisionSubsystem extends SubsystemBase {
         } else
             telemetry.addData("LimeLight Status", "Not Detected");
         telemetry.update();
-
     }
 
-    @Override
-    public void periodic() {
-        telemetry.addData("Detections",  "neg: " + consecutiveNegDetections);
+    public void per() {
+        joinedTelemetry.addData("ng", this.consecutiveNegDetections);
+        joinedTelemetry.update();
         LLResult result = (limelight != null) ? limelight.getLatestResult() : null;
         double[] py = (result != null) ? result.getPythonOutput() : null;
 
@@ -88,36 +82,40 @@ public class VisionSubsystem extends SubsystemBase {
         if (timeSinceLastFrame > this.timeSinceLastFrame)
             return;
 
-        telemetry.update();
+        joinedTelemetry.update();
         if (clusterId != NO_TAG)
-            consecutiveNegDetections = 0;
+            this.consecutiveNegDetections = 0;
         else
-            ++consecutiveNegDetections;
+            ++this.consecutiveNegDetections;
     }
 
     public void setAlliance(Field.Alliance alliance) {
         if (limelight == null) return;
         limelight.updatePythonInputs(new double[]{1, alliance.ordinal(), CAMERA_PITCH, 0, 0, 0, 0, 0});
-        telemetry.addData("Vision Alliance Set", alliance.toString());
+        joinedTelemetry.addData("Vision Alliance Set", alliance.toString());
     }
 
     public Command updatedHiveTippedSide() {
         return new ParallelRaceGroup(
-                new WaitCommand(100),
+                new WaitCommand(10000),
                 new LambdaCommand()
-                        .setInitialize(() -> {
-                            this.consecutiveNegDetections = 0;
+                        .setExecute(this::per)
+                        .setIsFinished(() -> {
+                            System.out.println("NEG: " + this.consecutiveNegDetections);
+                            return this.consecutiveNegDetections >= Field.minNegativeDetections;
                         })
-                        .setExecute(this::periodic)
-                        .setIsFinished(() -> this.consecutiveNegDetections >= Field.minNegativeDetections)
                         .setEnd(this::tryTip)
         );
     }
 
     private void tryTip() {
-        if (consecutiveNegDetections >= Field.minNegativeDetections) {
-            telemetry.update();
+        System.out.println( "SideUp" + Field.lastKnownHiveSideUp + " NG" + this.consecutiveNegDetections);
+        if (this.consecutiveNegDetections >= 0 /*Field.minNegativeDetections*/) {
+            System.out.println(Field.lastKnownHiveSideUp);
             Field.tipBasket();
+            System.out.println(Field.lastKnownHiveSideUp);
+            System.out.println( "SideUp" + Field.lastKnownHiveSideUp + " NG" + this.consecutiveNegDetections);
         }
+        this.consecutiveNegDetections = 0;
     }
 }

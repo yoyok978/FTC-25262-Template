@@ -30,40 +30,31 @@ public class TipDetection extends RobotCommandOpMode {
         super.reset();
 
         joinedTelemetry = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
-        visionSubsystem = new VisionSubsystem(hardwareMap, joinedTelemetry);
+        visionSubsystem = new VisionSubsystem(hardwareMap, joinedTelemetry, telemetry);
         driveTrain = new DriveTrain(hardwareMap, startingPose, joinedTelemetry);
 
-
         // TODO: implement a command for the shooter
-        Command shootCommand = new InstantCommand(() -> {
-            joinedTelemetry.addData("ARAD", "Shooting");
-            joinedTelemetry.addData("Tipped side", Field.lastKnownHiveSideUp);
-            joinedTelemetry.addData("last side", lastSideUp);
-            joinedTelemetry.update();
-            Field.tipBasket(); // TODO: Remove
-        });
+        Command shootCommand = new InstantCommand(() -> System.out.println("SHOOTINGGG"));
 
-        lastSideUp = Field.lastKnownHiveSideUp;
-
-
-        Command hiveRoutine = new SequentialCommandGroup(
-                driveTrain.driveToShoot(),
-                visionSubsystem.updatedHiveTippedSide()
-        );
+        this.lastSideUp = Field.lastKnownHiveSideUp;
 
         Command shootRoutine = new ConditionalCommand(
                 shootCommand,
-                hiveRoutine,
-                () -> lastSideUp == Field.lastKnownHiveSideUp
+                driveTrain.driveToShoot(),
+                () -> this.lastSideUp == Field.lastKnownHiveSideUp
         );
 
-        Command fullAutoRoutine = Commands.sequence(
-                new RepeatCommand(shootRoutine)
+        Command fullRoutine = new RepeatCommand(
+            new SequentialCommandGroup(
+                visionSubsystem.updatedHiveTippedSide(),
+                shootRoutine
+            )
         );
+
         joinedTelemetry.addData("Status", "Scheduling");
         joinedTelemetry.update();
 
-        schedule(fullAutoRoutine);
+        schedule(fullRoutine);
 
         joinedTelemetry.addData("Status", "Initialized");
         joinedTelemetry.update();

@@ -29,7 +29,7 @@ public class Field {
     public static HiveSideUp lastKnownHiveSideUp = HiveSideUp.AUDIENCE;
 
     public static ElapsedTime elapsedTime = new ElapsedTime(ElapsedTime.MILLIS_IN_NANO);
-    public static int minNegativeDetections = 5;
+    public static int minNegativeDetections = 10;
         public static final PolygonZone[] hive_base = {
             new PolygonZone(new Point(45, 91), new Point(45, 50), new Point(51, 50), new Point(51, 91)),
             new PolygonZone(new Point(93, 50), new Point(93, 91), new Point(96, 91), new Point(96, 50))
