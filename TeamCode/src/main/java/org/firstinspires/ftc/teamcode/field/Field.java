@@ -28,6 +28,8 @@ public class Field {
     public static Alliance alliance = Alliance.RED;
     public static HiveSideUp lastKnownHiveSideUp = HiveSideUp.AUDIENCE;
 
+    public static Pose robotPose = Pose.zero(); // default starting value doesnt matter
+
     public static ElapsedTime elapsedTime = new ElapsedTime(ElapsedTime.MILLIS_IN_NANO);
     public static int minNegativeDetections = 10;
         public static final PolygonZone[] hive_base = {
@@ -48,6 +50,16 @@ public class Field {
                 return new Pose(55, 26, Math.PI / 2);
             case AUDIENCE:
                 return new Pose(55, 115, Math.PI * 1.5);
+            default:
+                return new Pose(0, 0);
+        }
+    }
+    public static Pose getHiveFromSide(HiveSideUp side) {
+        switch (side) {
+            case SCORING:
+                return new Pose(58, 87);
+            case AUDIENCE:
+                return new Pose(58, 57);
             default:
                 return new Pose(0, 0);
         }

@@ -9,7 +9,7 @@ import com.seattlesolvers.solverslib.command.*;
 import org.firstinspires.ftc.teamcode.RobotCommandOpMode;
 import org.firstinspires.ftc.teamcode.field.Field;
 import org.firstinspires.ftc.teamcode.subsystems.vision.VisionSubsystem;
-import org.firstinspires.ftc.teamcode.subsystems.drivetrain.DriveTrain;
+import org.firstinspires.ftc.teamcode.subsystems.drivetrain.DriveTrainOld;
 
 import java.util.Collections;
 
@@ -20,7 +20,7 @@ public class TipDetection extends RobotCommandOpMode {
 
     private JoinedTelemetry joinedTelemetry; // Panels Telemetry instance
 
-    private DriveTrain driveTrain;
+    private DriveTrainOld driveTrain;
     private VisionSubsystem visionSubsystem;
     private Field.HiveSideUp positionedSide;
 
@@ -34,7 +34,7 @@ public class TipDetection extends RobotCommandOpMode {
         joinedTelemetry = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
         visionSubsystem = new VisionSubsystem(hardwareMap, joinedTelemetry, telemetry);
         visionSubsystem.setAlliance(Field.alliance);
-        driveTrain = new DriveTrain(hardwareMap, startingPose, joinedTelemetry);
+        driveTrain = new DriveTrainOld(hardwareMap, startingPose, joinedTelemetry);
         positionedSide = null;
 
         joinedTelemetry.addData("Status", "Initialized");

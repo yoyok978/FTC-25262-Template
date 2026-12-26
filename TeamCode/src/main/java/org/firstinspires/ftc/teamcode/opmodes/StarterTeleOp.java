@@ -3,17 +3,12 @@ package org.firstinspires.ftc.teamcode.opmodes;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.JoinedTelemetry;
 import com.bylazar.telemetry.PanelsTelemetry;
-import com.pedropathing.api.Paths;
 import com.pedropathing.math.Pose;
-import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import org.firstinspires.ftc.teamcode.RobotCommandOpMode;
-import org.firstinspires.ftc.teamcode.subsystems.drivetrain.DriveTrain;
-
-import java.util.function.BiFunction;
-import java.util.function.Function;
+import org.firstinspires.ftc.teamcode.subsystems.drivetrain.DriveTrainOld;
 
 /** MAIN STARTER: four mecanum motors, Pinpoint and pods REQUIRED. See README.md.
  * Copy: change file/class name and @TeleOp name together. Guide: doc/guide/06-driving.md.
@@ -25,7 +20,7 @@ import java.util.function.Function;
 @Configurable
 @TeleOp(name = "Starter TeleOp", group = "Team")
 public class StarterTeleOp extends RobotCommandOpMode {
-    private DriveTrain drive;
+    private DriveTrainOld drive;
     private JoinedTelemetry joined;
     private boolean fieldCentric;
 
@@ -35,7 +30,7 @@ public class StarterTeleOp extends RobotCommandOpMode {
         reset();
         fieldCentric = false;
         joined = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
-        drive = new DriveTrain(hardwareMap, Pose.zero(), joined);
+        drive = new DriveTrainOld(hardwareMap, Pose.zero(), joined);
         GamepadEx driverGamepad = new GamepadEx(gamepad1);
         driverGamepad.getGamepadButton(GamepadKeys.Button.X).whenPressed(() -> fieldCentric = !fieldCentric);
         driverGamepad.getGamepadButton(GamepadKeys.Button.DPAD_UP).whenPressed(drive.resetOdometryCommand(resetPose));

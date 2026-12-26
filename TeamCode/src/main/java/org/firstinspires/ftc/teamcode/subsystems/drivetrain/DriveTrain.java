@@ -4,7 +4,9 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.JoinedTelemetry;
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
+import com.pedropathing.controllers.PIDController;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.paths.Path;
@@ -27,18 +29,19 @@ import java.util.function.DoubleSupplier;
 @Configurable
 public class DriveTrain extends SubsystemBase {
     private final Follower follower;
-    private static final PoseFactory POSE_FACTORY = PoseFactory.degrees();
     private final JoinedTelemetry joinedTelemetry;
+    private static final PoseFactory POSE_FACTORY = PoseFactory.degrees();
 
     private boolean isReversed = false;
     public static double speedMult = 0.75;
+    private boolean hiveLock = false;
+    public static double GOAL_LOCK_P = 1.0;
+    public static double GOAL_LOCK_I = 0.0;
+    public static double GOAL_LOCK_D = 1.0;
 
 
     public DriveTrain(HardwareMap hardwareMap, Pose startingPose, JoinedTelemetry joinedTelemetry) {
         super();
-
-        if (Field.alliance == Field.Alliance.BLUE)
-            POSE_FACTORY.mirrorAroundPoint(70.75,70.75);
 
         follower = Constants.create(hardwareMap);
         follower.setPose(startingPose);
@@ -68,14 +71,34 @@ public class DriveTrain extends SubsystemBase {
 
 
         // 3. Send vectors to Pedro Pathing
-        double angle = (fieldCentric ? -heading : 0) + (isReversed ? Math.PI : 0);
+        double angle = -heading + (isReversed ? Math.PI : 0);
         double robotForward = forward * Math.cos(angle) - strafe * Math.sin(angle);
         double robotStrafe = forward * Math.sin(angle) + strafe * Math.cos(angle);
-        follower.manual(robotForward, robotStrafe, Math.max(-1, Math.min(1, turn)));
+        DrivePowers powers = new DrivePowers(robotForward, robotStrafe, turn);
+        if (fieldCentric) {
+            powers = ManualDrive.fieldCentric(powers, follower.pose().heading());
+        }
+
+        if (hiveLock) {
+            Pose hivePose = Field.getHiveFromSide(Field.lastKnownHiveSideUp);
+
+            double dx = hivePose.x() - currentPose.x();
+            double dy = hivePose.y() - currentPose.y();
+            double hiveHeading = (dx == 0 && dy == 0) ? heading : Math.atan2(dy, dx);
+
+            powers = ManualDrive.headingLock(follower, new PIDController(GOAL_LOCK_P,GOAL_LOCK_I,GOAL_LOCK_D), powers, hiveHeading);
+
+        }
+
+
+        follower.manual(powers);
     }
 
     public void toggleReverse() {
         isReversed = !isReversed;
+    }
+    public void toggleGoalLock() {
+        hiveLock = !hiveLock;
     }
 
     /**
@@ -132,19 +155,52 @@ public class DriveTrain extends SubsystemBase {
      * @return a FollowPathCommand that goes from robot position to inputted pose using the inputted pathType
      */
     public Command driveTo(Pose pose){
-        return drivePath(Paths.line(follower.pose(),pose));
+        CompositeZone flowers_zone = new CompositeZone(Field.flowers);
+        CompositeZone hive_base_zone = new CompositeZone(Field.hive_base);
+
+        PathResult result = Weaver.builder()
+                .start(PedroPathingConverter.toPoint(follower.pose()))
+                .end(
+                        PedroPathingConverter.toPoint(pose), HeadingPolicy.FREE
+                )
+                .obstacles(flowers_zone, hive_base_zone)
+                .build();
+        return new FollowPathCommand(follower,PedroPathingConverter.toPath(result).constant(pose));
     }
 
 
     /**
      *
-     * @param through - Poses for the robot to go through, and will stop on the last
+     * @param through - Poses for the robot to go through, and will stopMotor on the last
      * @return a FollowPathCommand that goes through the provided poses
      */
     public Command driveThrough(Pose... through ){
         return drivePath(Paths.through(through));
     }
 
+    /** Rebuilds the route from the current pose each time the search changes sides. */
+//    public Command driveToShoot(Supplier<Pose> shootPoseSupplier) {
+//        return new DeferredCommand(() -> {
+//            Field.robotSide = Field.HiveSide.TRANSITION;
+//            return new FollowPathCommand(follower, shootingPath(shootPoseSupplier.get()));
+//        }, Collections.singletonList(this));
+//    }
+//
+//    /** Plans around the flowers and hive bases in absolute field coordinates. */
+//    private Path shootingPath(Pose shootPose) {
+//        CompositeZone flowers_zone = new CompositeZone(Field.flowers);
+//        CompositeZone hive_base_zone = new CompositeZone(Field.hive_base);
+//
+//        PathResult result = Weaver.builder()
+//                .start(PedroPathingConverter.toPoint(follower.pose()))
+//                .end(
+//                        PedroPathingConverter.toPoint(shootPose), HeadingPolicy.FREE
+//                )
+//                .obstacles(flowers_zone, hive_base_zone)
+//                .build();
+//
+//        return PedroPathingConverter.toPath(result).linear(follower.pose(), shootPose);
+//    }
     public Command driveToShoot(){
         // If there is a need to change sides, mirror the pose factory and the rest of the code stays the same
         if (Field.lastKnownHiveSideUp == Field.HiveSideUp.TRANSITION) {
@@ -159,7 +215,7 @@ public class DriveTrain extends SubsystemBase {
         PathResult result = Weaver.builder()
                 .start(PedroPathingConverter.toPoint(follower.pose()))
                 .addTarget(
-                        PedroPathingConverter.toPoint(shootPose), HeadingPolicy.LOCKED
+                        PedroPathingConverter.toPoint(shootPose), HeadingPolicy.FREE
                 )
                 .obstacles(flowers_zone, hive_base_zone)
                 .build();
