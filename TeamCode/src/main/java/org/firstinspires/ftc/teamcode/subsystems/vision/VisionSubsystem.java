@@ -87,20 +87,17 @@ public class VisionSubsystem extends SubsystemBase {
         }
 
         // apriltag_cluster_upright.py reports an upright cluster or -1 for no target.
-        observedSide = uprightSide();
-        if (observedSide == Field.lastKnownHiveSideUp) {
-            seenCurrentSide = true;
+        Field.HiveSideUp sideUp = uprightSide();
+        if (sideUp != null) {
+            observedSide = sideUp;
             consecutiveNegDetections = 0;
-        } else if (observedSide != null ||
-                (seenCurrentSide && py != null && py.length >= 8 && py[CLUSTER_ID] == NO_TAG)) {
-            consecutiveNegDetections++;
         } else {
-            // Ignore empty SDK results and a tag that was already missing on arrival.
-            consecutiveNegDetections = 0;
+            consecutiveNegDetections++;
         }
     }
 
     private Field.HiveSideUp uprightSide() {
+        System.out.println("ARAD OR: " + clusterId + " tags: " + numTags);
         if (numTags <= 0) return null;
         boolean red = Field.alliance == Field.Alliance.RED;
         if (clusterId == (red ? 34 : 38)) return Field.HiveSideUp.AUDIENCE;
@@ -136,10 +133,9 @@ public class VisionSubsystem extends SubsystemBase {
 
         @Override
         public void execute() {
-            if (frameAge.seconds() > 0.5) {
-                consecutiveNegDetections = 0;
-                observedSide = null;
-            }
+            if (frameAge.seconds() > 0.5)
+                return;
+
             readFrame();
             joinedTelemetry.addData("ng", consecutiveNegDetections);
             joinedTelemetry.addData("Cluster ID", clusterId);
@@ -152,10 +148,10 @@ public class VisionSubsystem extends SubsystemBase {
         @Override
         public void end(boolean interrupted) {
             if (!interrupted && isFinished()) {
-                if (observedSide != null) {
-                    Field.lastKnownHiveSideUp = observedSide;
-                } else {
+                if (consecutiveNegDetections >= Field.minNegativeDetections) {
                     Field.tipBasket();
+                } else {
+                    Field.lastKnownHiveSideUp = observedSide;
                 }
             }
             observedSide = null;
