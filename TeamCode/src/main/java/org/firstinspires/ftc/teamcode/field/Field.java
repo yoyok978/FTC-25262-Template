@@ -28,6 +28,8 @@ public class Field {
     public static Alliance alliance = Alliance.RED;
     public static HiveSide lastKnownHiveSideUp = HiveSide.AUDIENCE; // Target chosen by vision.
     public static HiveSide robotSide = HiveSide.TRANSITION;         // TRANSITION until a drive completes.
+
+    public static Pose robotPose = new Pose(0, 0, 0); // default pose not used in code
     public static ElapsedTime elapsedTime = new ElapsedTime(ElapsedTime.MILLIS_IN_NANO);
 
     public static final PolygonZone[] hive_base = {

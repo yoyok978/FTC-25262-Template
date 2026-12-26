@@ -3,7 +3,9 @@ package org.firstinspires.ftc.teamcode.subsystems.drivetrain;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.JoinedTelemetry;
 import com.pedropathing.api.Paths;
+import com.pedropathing.controllers.Controller;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.paths.Path;
@@ -25,6 +27,7 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import java.util.Collections;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 @Configurable
 public class DriveTrain extends SubsystemBase {
@@ -66,10 +69,18 @@ public class DriveTrain extends SubsystemBase {
 
 
         // 3. Send vectors to Pedro Pathing
-        double angle = (fieldCentric ? -heading : 0) + (isReversed ? Math.PI : 0);
+        double angle = -heading + (isReversed ? Math.PI : 0);
         double robotForward = forward * Math.cos(angle) - strafe * Math.sin(angle);
         double robotStrafe = forward * Math.sin(angle) + strafe * Math.cos(angle);
-        follower.manual(robotForward, robotStrafe, Math.max(-1, Math.min(1, turn)));
+        DrivePowers powers = new DrivePowers(robotForward, robotStrafe, turn);
+        if (fieldCentric) {
+            powers = ManualDrive.fieldCentric(powers, follower.pose().heading());
+        }
+        // TODO lock heading at hive for shooting
+        powers = ManualDrive.headingLock()
+
+
+        follower.manual(powers);
     }
 
     public void toggleReverse() {
@@ -136,7 +147,7 @@ public class DriveTrain extends SubsystemBase {
 
     /**
      *
-     * @param through - Poses for the robot to go through, and will stop on the last
+     * @param through - Poses for the robot to go through, and will stopMotor on the last
      * @return a FollowPathCommand that goes through the provided poses
      */
     public Command driveThrough(Pose... through ){
@@ -144,23 +155,10 @@ public class DriveTrain extends SubsystemBase {
     }
 
     /** Rebuilds the route from the current pose each time the search changes sides. */
-    public Command driveToShoot() {
+    public Command driveToShoot(Supplier<Pose> shootPoseSupplier) {
         return new DeferredCommand(() -> {
-            Field.HiveSide target = Field.lastKnownHiveSideUp;
-            Pose destination = Field.getPointFromSide(target);
-            if (Field.robotSide == target && follower.pose().distance(destination) < 1) {
-                return Commands.none();
-            }
-
             Field.robotSide = Field.HiveSide.TRANSITION;
-            return new FollowPathCommand(follower, shootingPath(destination)) {
-                @Override
-                public void end(boolean interrupted) {
-                    super.end(interrupted);
-                    // A cancelled drive can't confirm arrival at either shooting position.
-                    if (!interrupted) Field.robotSide = target;
-                }
-            };
+            return new FollowPathCommand(follower, shootingPath(shootPoseSupplier.get()));
         }, Collections.singletonList(this));
     }
 
@@ -171,13 +169,13 @@ public class DriveTrain extends SubsystemBase {
 
         PathResult result = Weaver.builder()
                 .start(PedroPathingConverter.toPoint(follower.pose()))
-                .addTarget(
-                        PedroPathingConverter.toPoint(shootPose), HeadingPolicy.LOCKED
+                .end(
+                        PedroPathingConverter.toPoint(shootPose), HeadingPolicy.FREE
                 )
                 .obstacles(flowers_zone, hive_base_zone)
                 .build();
 
-        return PedroPathingConverter.toPath(result);
+        return PedroPathingConverter.toPath(result).linear(follower.pose(), shootPose);
     }
 
 
