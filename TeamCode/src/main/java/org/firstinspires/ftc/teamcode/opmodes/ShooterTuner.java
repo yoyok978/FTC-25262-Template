@@ -34,7 +34,7 @@ public class ShooterTuner extends CommandOpMode {
 
         //Put your bindings here:
         // example: operator.getGamepadButton(GamepadKeys.Button.Y).toggleWhenPressed(robotCommands.stopShot(),shooter.spinUpCommand(SHOOTER_SPEED));
-        operator.getGamepadButton(GamepadKeys.Button.X).whenHeld(shooter.spinUpCommand(speed));
+        operator.getGamepadButton(GamepadKeys.Button.X).whenHeld(shooter.spinUpCommand(speed)).whenReleased(shooter.stopCommand());
 
 
 
