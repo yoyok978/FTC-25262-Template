@@ -27,6 +27,7 @@ public class Shooter extends SubsystemBase {
 
     public static boolean isReversed = false;
     private final DcMotorEx motor;
+    private double targetVelocityTPS;
 
     public Shooter(final HardwareMap hMap) {
         motor = hMap.get(DcMotorEx.class, MOTOR_NAME);
@@ -41,7 +42,10 @@ public class Shooter extends SubsystemBase {
     }
 
     public void debugTelemetry(JoinedTelemetry telemetry) {
-        telemetry.addData("Speed:", motor.getVelocity());
+        double measuredTPS = motor.getVelocity();
+        telemetry.addData("Shooter actual (ticks/s)", measuredTPS);
+        telemetry.addData("Shooter target (ticks/s)", targetVelocityTPS);
+        telemetry.addData("Shooter error (ticks/s)", targetVelocityTPS - measuredTPS);
     }
 
     // ==========================================
@@ -50,14 +54,16 @@ public class Shooter extends SubsystemBase {
 
     public void setVelocity(double velTPS) {
         motor.setVelocity(velTPS);
+        targetVelocityTPS = velTPS;
     }
 
     public void setPower(double power) {
         motor.setPower(power);
+        targetVelocityTPS = 0;
     }
 
     public void stop() {
-        motor.setPower(0);
+        setPower(0);
     }
 
     public boolean isAtTargetVelocity(double targetVelocity) {

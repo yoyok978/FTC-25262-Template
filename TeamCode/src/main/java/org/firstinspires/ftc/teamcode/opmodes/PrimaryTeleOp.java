@@ -32,11 +32,15 @@ public class PrimaryTeleOp extends RobotCommandOpMode {
     Shooter shooter;
     // State toggles
     private JoinedTelemetry joinedTelemetry;
+    private long previousPanelsIntervalMs;
 
     @Override
     public void initialize() {
         reset();
         joinedTelemetry = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
+        // Capture spin-up and shot recovery without changing the Driver Station rate.
+        previousPanelsIntervalMs = PanelsTelemetry.INSTANCE.getTelemetry().getUpdateInterval();
+        PanelsTelemetry.INSTANCE.getTelemetry().setUpdateInterval(Math.min(previousPanelsIntervalMs, 20L));
 
         // --- 1. INITIALIZE HARDWARE & SUBSYSTEMS ---
         Pose startingPose = Field.robotPose;
@@ -100,6 +104,7 @@ public class PrimaryTeleOp extends RobotCommandOpMode {
 
     @Override
     public void end() {
+        PanelsTelemetry.INSTANCE.getTelemetry().setUpdateInterval(previousPanelsIntervalMs);
         super.end();
         if (driveSubsystem != null) driveSubsystem.stop();
     }
@@ -108,7 +113,6 @@ public class PrimaryTeleOp extends RobotCommandOpMode {
     public void run() {
         super.run(); // Executes Command Scheduler
         Field.robotPose = driveSubsystem.getPose();
-
         // Telemetry
         joinedTelemetry.addData("Mode", FIELD_CENTRIC ? "Field Centric" : "Robot Centric");
         driveSubsystem.telemetryDebug(joinedTelemetry);
