@@ -2,15 +2,15 @@ package org.firstinspires.ftc.teamcode.subsystems.shooter;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.JoinedTelemetry;
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.RunCommand;
 import com.seattlesolvers.solverslib.command.InstantCommand;
-import com.seattlesolvers.solverslib.hardware.motors.Motor;
-import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 import org.firstinspires.ftc.teamcode.subsystems.MotorCommands;
 
 @Configurable
@@ -25,32 +25,16 @@ public class Shooter extends SubsystemBase {
 
     public static String MOTOR_NAME = "shooter";
 
-    // Motor configuration flags
-    public static boolean isReversed = false; // Original was FORWARD
-//    public static boolean leftIsReversed = true;   // Original was REVERSE
-
-    private final MotorEx motor;
-//    private final MotorEx leftMotor;
+    public static boolean isReversed = false;
+    private final DcMotorEx motor;
 
     public Shooter(final HardwareMap hMap) {
-        // Instantiate using SolversLib MotorEx wrappers (Placeholder RPM depending on your actual shooter motors)
-        motor = new MotorEx(hMap, MOTOR_NAME, Motor.GoBILDA.BARE);
-//        leftMotor = new MotorEx(hMap, leftName, Motor.GoBILDA.BARE);
-
-        motor.setRunMode(Motor.RunMode.VelocityControl); // Corresponds to RUN_USING_ENCODER
-//        leftMotor.setRunMode(Motor.RunMode.VelocityControl);
-        motor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
-        motor.setInverted(isReversed);
-//        leftMotor.setInverted(leftIsReversed);
-
-        // Grab underlying SDK hardware for custom PIDF and raw TPS velocity control
-        DcMotorEx rawMotor = motor.motorEx;
-//        DcMotorEx rawLeft = leftMotor.motorEx;
-
-        // Apply custom PIDF coefficients from the original RoadRunner code
-        PIDFCoefficients coefficients = new PIDFCoefficients(KP, KI, KD, KF);
-        rawMotor.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, coefficients);
-//        rawLeft.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, coefficients);
+        motor = hMap.get(DcMotorEx.class, MOTOR_NAME);
+        motor.setPower(0);
+        motor.setDirection(isReversed ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        motor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(KP, KI, KD, KF));
 
         register();
         setDefaultCommand(defaultStopCommand());
@@ -66,28 +50,24 @@ public class Shooter extends SubsystemBase {
 
     public void setVelocity(double velTPS) {
         motor.setVelocity(velTPS);
-//        leftMotor.setVelocity(velTPS);
     }
 
     public void setPower(double power) {
-        motor.set(power);
-//        leftMotor.set(power);
+        motor.setPower(power);
     }
 
     public void stop() {
-        motor.stopMotor();
-//        leftMotor.stopMotor();
+        motor.setPower(0);
     }
 
     public boolean isOverCurrent() {
-        return motor.isOverCurrent(); // || leftMotor.isOverCurrent();
+        return motor.isOverCurrent();
     }
 
     public boolean isAtTargetVelocity(double targetVelocity) {
         double vel = motor.getVelocity();
-//        double velRight = leftMotor.getVelocity();
 
-        // Checks if both motors have reached the target velocity (accounting for tolerance)
+        // Check the measured speed against the target.
         return Math.abs(vel - targetVelocity) < VELOCITY_TOLERANCE;
     }
 

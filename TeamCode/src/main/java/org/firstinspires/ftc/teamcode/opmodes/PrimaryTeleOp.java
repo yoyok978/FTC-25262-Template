@@ -7,7 +7,6 @@ import com.bylazar.telemetry.PanelsTelemetry;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.RobotCommandOpMode;
-import com.seattlesolvers.solverslib.command.ParallelCommandGroup;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 
@@ -84,19 +83,17 @@ public class PrimaryTeleOp extends RobotCommandOpMode {
 
         // --- 4. OPERATOR BINDINGS (Gamepad 1) ---
 
-        // Shooter Logic
-        operator.getGamepadButton(GamepadKeys.Button.Y).toggleWhenPressed(robotCommands.stopShot(),robotCommands.manualShoot(SHOOTER_SPEED)); // Emergency stop
-        operator.getGamepadButton(GamepadKeys.Button.X).toggleWhenPressed(intake.extendIntakeCommand(),intake.retractIntakeCommand());
-        // Load Logic (Dynamic power based on Right Bumper)
-        operator.getGamepadButton(GamepadKeys.Button.A).whenPressed(intake.spinUpCommand()).whenReleased(intake.stopCommand());
+        // Toggle the running command so an interrupted shot can restart on the next press.
+        operator.getGamepadButton(GamepadKeys.Button.Y)
+                .toggleWhenPressed(robotCommands.manualShoot(SHOOTER_SPEED));
+        operator.getGamepadButton(GamepadKeys.Button.X)
+                .toggleWhenPressed(intake.extendIntakeCommand(), intake.retractIntakeCommand());
 
-        // Unload Logic
-        operator.getGamepadButton(GamepadKeys.Button.B).whileHeld(
-                new ParallelCommandGroup(
-                    intake.spinDownCommand(),
-                    conv.unLoadCommand()
-                )
-        );
+        // Release only cancels the command started by that button.
+        operator.getGamepadButton(GamepadKeys.Button.A)
+                .whenHeld(intake.spinUpCommand());
+        operator.getGamepadButton(GamepadKeys.Button.B)
+                .whenHeld(intake.spinDownCommand().deadlineWith(conv.unLoadCommand()));
 
         operator.getGamepadButton(GamepadKeys.Button.DPAD_DOWN).whenPressed(Field::tipBasket);
     }

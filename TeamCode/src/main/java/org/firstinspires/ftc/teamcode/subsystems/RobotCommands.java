@@ -1,10 +1,9 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.seattlesolvers.solverslib.command.Command;
-
 import com.seattlesolvers.solverslib.command.ParallelCommandGroup;
-import com.seattlesolvers.solverslib.command.ParallelDeadlineGroup;
-import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
+import com.seattlesolvers.solverslib.command.StartEndCommand;
+import com.seattlesolvers.solverslib.command.WaitUntilCommand;
 import com.seattlesolvers.solverslib.command.WaitCommand;
 import org.firstinspires.ftc.teamcode.subsystems.conv.Conv;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
@@ -26,27 +25,16 @@ public class RobotCommands {
     }
 
     public Command shoot(int vel) {
-
-        return new ParallelDeadlineGroup(
-                    new WaitCommand(3600), // Deadline: 0.1s initial wait + 3.5s shoot duration
-                    shooter.spinUpCommand(vel),
-                    new SequentialCommandGroup(
-                            new WaitCommand(100), // Wait 0.1s before feeding
-                            intake.spinUpCommand(),
-                            conv.loadCommand()
-                    )
-            ).andThen(stopShot()); // Explicitly stopMotor everything once the deadline is reached
+        return new WaitCommand(3600).deadlineWith(manualShoot(vel)).andThen(stopShot());
     }
 
-    public Command manualShoot(int vel){
-        return new ParallelCommandGroup(
-                shooter.spinUpCommand(vel),
-                new SequentialCommandGroup(
-                        new WaitCommand(100), // Wait 0.1s before feeding
-                        intake.spinUpCommand(),
-                        conv.loadCommand()
-                )
-        ).andThen(stopShot());
+    public Command manualShoot(int vel) {
+        // Stop the whole shot if either motor trips, including during spin-up.
+        Command shooterRun = new StartEndCommand(() -> shooter.setVelocity(vel), shooter::stop, shooter);
+        Command feed = new StartEndCommand(intake::spinUp, intake::stopMotor, intake)
+                .alongWith(conv.loadCommand());
+        return new WaitUntilCommand(() -> shooter.isOverCurrent() || intake.isOverCurrent())
+                .deadlineWith(shooterRun, new WaitCommand(100).andThen(feed));
     }
 
     public Command stopShot() {

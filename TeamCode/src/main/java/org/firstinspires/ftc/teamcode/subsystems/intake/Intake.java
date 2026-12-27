@@ -1,14 +1,13 @@
 package org.firstinspires.ftc.teamcode.subsystems.intake;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.seattlesolvers.solverslib.command.*;
-import com.seattlesolvers.solverslib.hardware.servos.ServoEx;
 import org.firstinspires.ftc.teamcode.subsystems.MotorCommands;
-import com.seattlesolvers.solverslib.hardware.motors.Motor;
-import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
-
-import java.util.function.BooleanSupplier;
 
 @Configurable
 public class Intake extends SubsystemBase {
@@ -16,45 +15,42 @@ public class Intake extends SubsystemBase {
 
     public static String motorName = "intake";
     public static String servoName = "inServo";
-    private final MotorEx intakeMotor;
-    private final ServoEx intakeServo;
+    private final DcMotorEx intakeMotor;
+    private final Servo intakeServo;
 
-
-
-    public Intake(final HardwareMap hMap){
-        intakeMotor = new MotorEx(hMap, motorName, Motor.GoBILDA.RPM_435);
-        intakeServo = new ServoEx(hMap, servoName);
-
-        intakeMotor.setRunMode(Motor.RunMode.VelocityControl);
-        intakeMotor.setInverted(isReversed);
-        intakeMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
-
+    public Intake(final HardwareMap hMap) {
+        intakeMotor = hMap.get(DcMotorEx.class, motorName);
+        intakeServo = hMap.get(Servo.class, servoName);
+        intakeMotor.setPower(0);
+        intakeMotor.setDirection(isReversed ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
+        intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         register();
         setDefaultCommand(defaultStopCommand());
     }
 
     public void spinDown() {
-        intakeMotor.set(-1);
+        intakeMotor.setPower(-1);
     }
 
     public void spinDown(double power) {
-        intakeMotor.set(-power);
+        intakeMotor.setPower(-power);
     }
     public void spinUp() {
-        intakeMotor.set(1);
+        intakeMotor.setPower(1);
     }
 
     public void spinUp(double power) {
-        intakeMotor.set(power);
+        intakeMotor.setPower(power);
     }
 
     public void stopMotor(){
-        intakeMotor.stopMotor();
+        intakeMotor.setPower(0);
     }
 
     public double getVelocity() {
-        return intakeMotor.getCorrectedVelocity();
+        return intakeMotor.getVelocity();
     }
 
     public boolean isOverCurrent() {
@@ -62,10 +58,10 @@ public class Intake extends SubsystemBase {
     }
 
     public void extendIntake() {
-        intakeServo.set(1);
+        intakeServo.setPosition(1);
     }
     public void retractIntake() {
-        intakeServo.set(0);
+        intakeServo.setPosition(0);
     }
     
     // ==========================================
@@ -90,16 +86,11 @@ public class Intake extends SubsystemBase {
 
     // Servo Commands
     public Command extendIntakeCommand() {
-        BooleanSupplier isExtended = () -> intakeServo.get() == 1;
-        return new LambdaCommand()
-                .setInitialize(this::extendIntake)
-                .setIsFinished(isExtended);
+        return new InstantCommand(this::extendIntake);
     }
+
     public Command retractIntakeCommand() {
-        BooleanSupplier isRetracted = () -> intakeServo.get() == 0;
-        return new LambdaCommand()
-                .setInitialize(this::retractIntake)
-                .setIsFinished(isRetracted);
+        return new InstantCommand(this::retractIntake);
     }
 
     // Motor commands
