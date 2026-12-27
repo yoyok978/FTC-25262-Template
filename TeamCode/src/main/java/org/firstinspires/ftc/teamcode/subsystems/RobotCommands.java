@@ -38,6 +38,17 @@ public class RobotCommands {
             ).andThen(stopShot()); // Explicitly stopMotor everything once the deadline is reached
     }
 
+    public Command manualShoot(int vel){
+        return new ParallelCommandGroup(
+                shooter.spinUpCommand(vel),
+                new SequentialCommandGroup(
+                        new WaitCommand(100), // Wait 0.1s before feeding
+                        intake.spinUpCommand(),
+                        conv.loadCommand()
+                )
+        ).andThen(stopShot());
+    }
+
     public Command stopShot() {
         // InstantCommands fire exactly once to zero out the hardware
         return new ParallelCommandGroup(

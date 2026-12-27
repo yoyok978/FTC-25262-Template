@@ -58,36 +58,22 @@ public class DriveTrain extends SubsystemBase {
         this.joinedTelemetry = joinedTelemetry;
     }
 
-    /**
-     * Converts field inputs to robot coordinates for Pedro 3 manual drive.
-     * Handles Field Centric and Goal Lock internally to keep commands clean.
-     */
     public void driveTeleOp(double forward, double strafe, double turn, boolean fieldCentric) {
-        Pose currentPose = follower.pose();
-        double heading = currentPose.heading();
-
-
-        forward *= speedMult;
-        strafe *= speedMult;
-        turn *= speedMult;
-
-
-
-        // 3. Send vectors to Pedro Pathing
-        double angle = -heading + (isReversed ? Math.PI : 0);
-        double robotForward = forward * Math.cos(angle) - strafe * Math.sin(angle);
-        double robotStrafe = forward * Math.sin(angle) + strafe * Math.cos(angle);
-        DrivePowers powers = new DrivePowers(robotForward, robotStrafe, turn);
+        // Reverse translation only. Robot-centric inputs are already in the robot frame.
+        double translationScale = isReversed ? -speedMult : speedMult;
+        DrivePowers powers = new DrivePowers(
+                forward * translationScale, strafe * translationScale, turn * speedMult);
         if (fieldCentric) {
             powers = ManualDrive.fieldCentric(powers, follower.pose().heading());
         }
 
         if (hiveLock) {
+            Pose currentPose = follower.pose();
             Pose hivePose = Field.getHiveFromSide(Field.lastKnownHiveSideUp);
 
             double dx = hivePose.x() - currentPose.x();
             double dy = hivePose.y() - currentPose.y();
-            double hiveHeading = (dx == 0 && dy == 0) ? heading : Math.atan2(dy, dx);
+            double hiveHeading = (dx == 0 && dy == 0) ? currentPose.heading() : Math.atan2(dy, dx);
 
             powers = ManualDrive.headingLock(follower, new PIDController(GOAL_LOCK_P,GOAL_LOCK_I,GOAL_LOCK_D), powers, hiveHeading);
 
