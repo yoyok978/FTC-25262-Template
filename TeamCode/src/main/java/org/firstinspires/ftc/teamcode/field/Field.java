@@ -30,7 +30,7 @@ public class Field {
     public static HiveSideUp lastKnownHiveSideUp = HiveSideUp.AUDIENCE;
 
     public static Pose robotPose = Pose.zero(); // default starting value doesnt matter
-
+    public static final Pose parkingPose = new Pose(14, 115, 0);
     public static ElapsedTime elapsedTime = new ElapsedTime(ElapsedTime.MILLIS_IN_NANO);
     public static int minNegativeDetections = 10;
         public static final PolygonZone[] hive_base = {
@@ -38,14 +38,26 @@ public class Field {
             new PolygonZone(new Point(93, 50), new Point(93, 91), new Point(96, 91), new Point(96, 50))
     };
 
+    public static final CircleZone BLUE_SCORING_FLOWER = new CircleZone(new Point(140, 96), 6);
+    public static final CircleZone BLUE_AUDIENCE_FLOWER = new CircleZone(new Point(94, 3), 6);
+    public static final CircleZone RED_SCORING_FLOWER = new CircleZone(new Point(1.5, 47), 6);
+    public static final CircleZone RED_AUDIENCE_FLOWER = new CircleZone(new Point(46, 140), 6);
+
     public static final CircleZone[] flowers = {
-            new CircleZone(new Point(94, 3), 4),
-            new CircleZone(new Point(1.5, 47), 4),
-            new CircleZone(new Point(46, 140), 4),
-            new CircleZone(new Point(140, 96), 4)
+            RED_AUDIENCE_FLOWER,
+            RED_SCORING_FLOWER,
+            BLUE_AUDIENCE_FLOWER,
+            BLUE_SCORING_FLOWER
     };
 
-    public static Pose getPointFromSide(HiveSideUp side) {
+    public static Point getFlowerFromHiveSide(HiveSideUp flowerSide) {
+        if (flowerSide == HiveSideUp.AUDIENCE)
+            return alliance == Alliance.RED ? RED_AUDIENCE_FLOWER.getPosition() : BLUE_AUDIENCE_FLOWER.getPosition();
+
+        return alliance == Alliance.RED ? RED_SCORING_FLOWER.getPosition() : BLUE_SCORING_FLOWER.getPosition();
+    }
+
+    public static Pose getHiveLocationFromSide(HiveSideUp side) {
         switch (side) {
             case SCORING:
                 return new Pose(55, 26, Math.PI / 2);

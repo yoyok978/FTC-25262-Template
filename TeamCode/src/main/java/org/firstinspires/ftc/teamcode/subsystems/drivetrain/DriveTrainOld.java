@@ -151,7 +151,7 @@ public class DriveTrainOld extends SubsystemBase {
             POSE_FACTORY.mirrorY(70.75);
         }
 
-        Pose shootPose = Field.getPointFromSide(Field.lastKnownHiveSideUp);
+        Pose shootPose = Field.getHiveLocationFromSide(Field.lastKnownHiveSideUp);
 
         CompositeZone flowers_zone = new CompositeZone(Field.flowers);
         CompositeZone hive_base_zone = new CompositeZone(Field.hive_base);

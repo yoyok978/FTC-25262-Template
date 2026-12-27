@@ -50,9 +50,10 @@ public class DriveTrain extends SubsystemBase {
         Field.robotPose = startingPose;
 
         Weaver.setConfig(new PathConfig()
+                .clearance(6.5)
                 .intakeWidth(7.0)
-                .robotWidth(18.0)
-                .robotHeight(18.0));
+                .robotWidth(18.5)
+                .robotHeight(18.5));
 
         this.joinedTelemetry = joinedTelemetry;
     }
@@ -209,7 +210,7 @@ public class DriveTrain extends SubsystemBase {
             POSE_FACTORY.mirrorY(70.75);
         }
 
-        Pose shootPose = Field.getPointFromSide(Field.lastKnownHiveSideUp);
+        Pose shootPose = Field.getHiveLocationFromSide(Field.lastKnownHiveSideUp);
 
         CompositeZone flowers_zone = new CompositeZone(Field.flowers);
         CompositeZone hive_base_zone = new CompositeZone(Field.hive_base);

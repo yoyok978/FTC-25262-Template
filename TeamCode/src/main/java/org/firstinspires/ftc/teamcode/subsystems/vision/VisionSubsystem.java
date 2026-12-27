@@ -37,7 +37,7 @@ public class VisionSubsystem extends SubsystemBase {
     private Field.HiveSideUp observedSide;
     private final ElapsedTime frameAge = new ElapsedTime();
 
-    public VisionSubsystem(HardwareMap hardwareMap, JoinedTelemetry telemetry, Telemetry normalTelemetry) {
+    public VisionSubsystem(HardwareMap hardwareMap, JoinedTelemetry telemetry) {
         super();
         this.joinedTelemetry = telemetry;
         this.normalTelemetry = normalTelemetry;

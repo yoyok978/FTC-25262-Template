@@ -34,7 +34,7 @@ public class TipDetection extends RobotCommandOpMode {
         super.reset();
 
         joinedTelemetry = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
-        visionSubsystem = new VisionSubsystem(hardwareMap, joinedTelemetry, telemetry);
+        visionSubsystem = new VisionSubsystem(hardwareMap, joinedTelemetry);
         visionSubsystem.setAlliance(Field.alliance);
         shooterSubsystem = new Shooter(hardwareMap);
         driveTrain = new DriveTrainOld(hardwareMap, startingPose, joinedTelemetry);
@@ -46,29 +46,28 @@ public class TipDetection extends RobotCommandOpMode {
 
     @Override
     public void preRun() {
-        Command shootCommand = shooterSubsystem::unloadShooterCommand;
+    //    Command shootCommand = shooterSubsystem::unloadShooterCommand;
 
-        // Build the path from the current pose each time the hive changes sides.
-        Command reposition = new DeferredCommand(() -> {
-            Field.HiveSideUp targetSide = Field.lastKnownHiveSideUp;
-            return driveTrain.driveToShoot().andThen(
-                    new InstantCommand(() -> positionedSide = targetSide)
-            );
-        }, Collections.singletonList(driveTrain));
+    //    // Build the path from the current pose each time the hive changes sides.
+    //    Command reposition = new DeferredCommand(() -> {
+    //        Field.HiveSideUp targetSide = Field.lastKnownHiveSideUp;
+    //        return driveTrain.driveToShoot().andThen(
+    //                new InstantCommand(() -> positionedSide = targetSide)
+    //        );
+    //    }, Collections.singletonList(driveTrain));
 
-        // Shooting once must not restart detection or erase a partially observed tip.
-        Command watchForTip = new ParallelDeadlineGroup(
-                //visionSubsystem.updatedHiveTippedSide(),
-                new SequentialCommandGroup(
-                        /* Commented out because no limelight
-                        new WaitCommand(10_000),
-                        new WaitUntilCommand(visionSubsystem::hasShootingTarget),
-                        */
-                        shootCommand
-                )
-        );
+    //    // Shooting once must not restart detection or erase a partially observed tip.
+    //    Command watchForTip = new ParallelDeadlineGroup(
+    //            visionSubsystem.updatedHiveTippedSide(),
+    //            driveTrain.driveToShoot()
+    //            new SequentialCommandGroup(
+    //                    new WaitCommand(10_000),
+    //                    new WaitUntilCommand(visionSubsystem::hasShootingTarget),
+    //                    shootCommand
+    //            )
+    //    );
 
-        schedule(new RepeatCommand(new SequentialCommandGroup(reposition, watchForTip)));
+    //    schedule(new RepeatCommand(new SequentialCommandGroup(reposition, watchForTip)));
     }
 
 
