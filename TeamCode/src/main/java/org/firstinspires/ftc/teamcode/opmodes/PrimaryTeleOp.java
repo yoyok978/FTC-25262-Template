@@ -30,7 +30,7 @@ public class PrimaryTeleOp extends RobotCommandOpMode {
     public static double SHOOTER_SPEED = 794.0;
 
     private DriveTrain driveSubsystem;
-
+    Shooter shooter;
     // State toggles
     private JoinedTelemetry joinedTelemetry;
 
@@ -44,7 +44,7 @@ public class PrimaryTeleOp extends RobotCommandOpMode {
 
         driveSubsystem = new DriveTrain(hardwareMap, startingPose, joinedTelemetry);
         Intake intake = new Intake(hardwareMap);
-        Shooter shooter = new Shooter(hardwareMap);
+        shooter = new Shooter(hardwareMap);
         Conv conv  = new Conv(hardwareMap);
 
         RobotCommands robotCommands = new RobotCommands(shooter, intake, conv);
@@ -88,7 +88,7 @@ public class PrimaryTeleOp extends RobotCommandOpMode {
         operator.getGamepadButton(GamepadKeys.Button.Y).toggleWhenPressed(robotCommands.stopShot(),shooter.spinUpCommand(SHOOTER_SPEED)); // Emergency stop
 
         // Load Logic (Dynamic power based on Right Bumper)
-        operator.getGamepadButton(GamepadKeys.Button.A).whileHeld(intake::spinUpCommand);
+        operator.getGamepadButton(GamepadKeys.Button.A).whenPressed(intake.spinUpCommand()).whenReleased(intake.stopCommand());
 
         // Unload Logic
         operator.getGamepadButton(GamepadKeys.Button.A).whileHeld(
@@ -116,6 +116,7 @@ public class PrimaryTeleOp extends RobotCommandOpMode {
         // Telemetry
         joinedTelemetry.addData("Mode", FIELD_CENTRIC ? "Field Centric" : "Robot Centric");
         driveSubsystem.telemetryDebug(joinedTelemetry);
+        shooter.debugTelemetry(joinedTelemetry);
         joinedTelemetry.update();
     }
 }
