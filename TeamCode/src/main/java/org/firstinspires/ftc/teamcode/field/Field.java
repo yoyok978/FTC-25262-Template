@@ -26,6 +26,7 @@ public class Field {
 
     // To change in config OpMode, default is RED
     public static Alliance alliance = Alliance.RED;
+    public static final Pose startingPose = new Pose(0, 0, 0);
     public static HiveSideUp lastKnownHiveSideUp = HiveSideUp.AUDIENCE;
 
     public static Pose robotPose = Pose.zero(); // default starting value doesnt matter

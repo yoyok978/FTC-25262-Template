@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.seattlesolvers.solverslib.command.*;
 import org.firstinspires.ftc.teamcode.RobotCommandOpMode;
 import org.firstinspires.ftc.teamcode.field.Field;
+import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 import org.firstinspires.ftc.teamcode.subsystems.vision.VisionSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.drivetrain.DriveTrainOld;
 
@@ -22,6 +23,7 @@ public class TipDetection extends RobotCommandOpMode {
 
     private DriveTrainOld driveTrain;
     private VisionSubsystem visionSubsystem;
+    private Shooter shooterSubsystem;
     private Field.HiveSideUp positionedSide;
 
     public static Pose startingPose = new Pose(8, 104, 0);
@@ -34,6 +36,7 @@ public class TipDetection extends RobotCommandOpMode {
         joinedTelemetry = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
         visionSubsystem = new VisionSubsystem(hardwareMap, joinedTelemetry, telemetry);
         visionSubsystem.setAlliance(Field.alliance);
+        shooterSubsystem = new Shooter(hardwareMap);
         driveTrain = new DriveTrainOld(hardwareMap, startingPose, joinedTelemetry);
         positionedSide = null;
 
@@ -43,8 +46,7 @@ public class TipDetection extends RobotCommandOpMode {
 
     @Override
     public void preRun() {
-        // TODO: implement a command for the shooter
-        Command shootCommand = new InstantCommand(() -> System.out.println("SHOOTINGGG"));
+        Command shootCommand = shooterSubsystem::unloadShooterCommand;
 
         // Build the path from the current pose each time the hive changes sides.
         Command reposition = new DeferredCommand(() -> {
@@ -56,10 +58,12 @@ public class TipDetection extends RobotCommandOpMode {
 
         // Shooting once must not restart detection or erase a partially observed tip.
         Command watchForTip = new ParallelDeadlineGroup(
-                visionSubsystem.updatedHiveTippedSide(),
+                //visionSubsystem.updatedHiveTippedSide(),
                 new SequentialCommandGroup(
+                        /* Commented out because no limelight
                         new WaitCommand(10_000),
                         new WaitUntilCommand(visionSubsystem::hasShootingTarget),
+                        */
                         shootCommand
                 )
         );
