@@ -8,10 +8,7 @@ import com.pedropathing.paths.Path;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.seattlesolvers.solverslib.command.Command;
-import com.seattlesolvers.solverslib.command.ParallelCommandGroup;
-import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
-import com.seattlesolvers.solverslib.command.WaitCommand;
+import com.seattlesolvers.solverslib.command.*;
 import org.firstinspires.ftc.teamcode.RobotCommandOpMode;
 import org.firstinspires.ftc.teamcode.subsystems.RobotCommands;
 import org.firstinspires.ftc.teamcode.subsystems.conv.Conv;
@@ -21,8 +18,8 @@ import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
 
 
 @Configurable
-@Autonomous(name = "OneFlowerCycle", group = "Auto", preselectTeleOp = "Primary TeleOp")
-public class OneFlowerCycle extends RobotCommandOpMode {
+@Autonomous(name = "StartUp", group = "Auto", preselectTeleOp = "Primary TeleOp")
+public class StartUpAuto extends RobotCommandOpMode {
 
     private JoinedTelemetry joinedTelemetry; // Panels Telemetry instance
     Intake intake;
@@ -56,15 +53,24 @@ public class OneFlowerCycle extends RobotCommandOpMode {
         Command fullAutoRoutine = new SequentialCommandGroup(
             robotCommands.shoot(800), // Placeholder value
             driveTrain.drivePath(autoPaths.preflowerPath()),
-            intake.intakeFlower(),
-            driveTrain.drivePath(autoPaths.flowerPath()),
-            new WaitCommand(300),
+
+            new ParallelDeadlineGroup(
+                    new SequentialCommandGroup(
+                        driveTrain.drivePath(autoPaths.flowerPath()),
+                        new WaitCommand(300)
+                    ),
+                intake.intakeFlower()
+            ),
+
             driveTrain.drivePath(autoPaths.reverseFlowerPath()),
-            new ParallelCommandGroup(
+
+            new ParallelDeadlineGroup(
                     driveTrain.drivePath(autoPaths.shootingPath()),
                     intake.stopAndRetractIntake()
             ),
+
             robotCommands.shoot(700), // Placeholder value should be a bit smaller then previous
+
             driveTrain.drivePath(autoPaths.parkingPath())
         );
 
