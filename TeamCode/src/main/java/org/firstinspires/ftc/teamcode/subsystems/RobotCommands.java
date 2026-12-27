@@ -2,8 +2,6 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.ParallelCommandGroup;
-import com.seattlesolvers.solverslib.command.StartEndCommand;
-import com.seattlesolvers.solverslib.command.WaitUntilCommand;
 import com.seattlesolvers.solverslib.command.WaitCommand;
 import org.firstinspires.ftc.teamcode.subsystems.conv.Conv;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
@@ -29,12 +27,8 @@ public class RobotCommands {
     }
 
     public Command manualShoot(int vel) {
-        // Stop the whole shot if either motor trips, including during spin-up.
-        Command shooterRun = new StartEndCommand(() -> shooter.setVelocity(vel), shooter::stop, shooter);
-        Command feed = new StartEndCommand(intake::spinUp, intake::stopMotor, intake)
-                .alongWith(conv.loadCommand());
-        return new WaitUntilCommand(() -> shooter.isOverCurrent() || intake.isOverCurrent())
-                .deadlineWith(shooterRun, new WaitCommand(100).andThen(feed));
+        Command feed = intake.spinUpCommand().alongWith(conv.loadCommand());
+        return shooter.spinUpCommand(vel).alongWith(new WaitCommand(100).andThen(feed));
     }
 
     public Command stopShot() {

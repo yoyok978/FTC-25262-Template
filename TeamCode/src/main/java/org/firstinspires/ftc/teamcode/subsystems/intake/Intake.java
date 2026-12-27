@@ -7,7 +7,6 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.seattlesolvers.solverslib.command.*;
-import org.firstinspires.ftc.teamcode.subsystems.MotorCommands;
 
 @Configurable
 public class Intake extends SubsystemBase {
@@ -53,10 +52,6 @@ public class Intake extends SubsystemBase {
         return intakeMotor.getVelocity();
     }
 
-    public boolean isOverCurrent() {
-        return intakeMotor.isOverCurrent();
-    }
-
     public void extendIntake() {
         intakeServo.setPosition(1);
     }
@@ -94,13 +89,12 @@ public class Intake extends SubsystemBase {
     }
 
     // Motor commands
-    // run until canceled or a fault is detected.
     public Command spinUpCommand() {
-        return MotorCommands.createInitOnly(this::spinUp, this::stopMotor, this::isOverCurrent, this);
+        return new StartEndCommand(this::spinUp, this::stopMotor, this);
     }
 
     public Command spinDownCommand() {
-        return MotorCommands.createInitOnly(this::spinDown, this::stopMotor, this::isOverCurrent, this);
+        return new StartEndCommand(this::spinDown, this::stopMotor, this);
     }
 
     // RunCommands repeatedly run every loop cycle until interrupted.

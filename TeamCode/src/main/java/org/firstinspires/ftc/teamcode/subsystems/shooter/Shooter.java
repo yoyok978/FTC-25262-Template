@@ -11,7 +11,7 @@ import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.RunCommand;
 import com.seattlesolvers.solverslib.command.InstantCommand;
-import org.firstinspires.ftc.teamcode.subsystems.MotorCommands;
+import com.seattlesolvers.solverslib.command.StartEndCommand;
 
 @Configurable
 public class Shooter extends SubsystemBase {
@@ -20,7 +20,7 @@ public class Shooter extends SubsystemBase {
     public static final double KI = 0.0;
     public static final double KD = 5.0;
     public static final double KF = 16.0;
-    public static double DEFAULT_SPINUP_VELOCITY = 794.0;
+    public static double DEFAULT_SPINUP_VELOCITY = 1200;
     public static double VELOCITY_TOLERANCE = 2.0;
 
     public static String MOTOR_NAME = "shooter";
@@ -60,10 +60,6 @@ public class Shooter extends SubsystemBase {
         motor.setPower(0);
     }
 
-    public boolean isOverCurrent() {
-        return motor.isOverCurrent();
-    }
-
     public boolean isAtTargetVelocity(double targetVelocity) {
         double vel = motor.getVelocity();
 
@@ -77,10 +73,9 @@ public class Shooter extends SubsystemBase {
 
     /**
      * Spins the shooter up to a specified velocity in TPS.
-     * Interrupts automatically and stops if an over-current spike is detected.
      */
     public Command spinUpCommand(double velTPS) {
-        return MotorCommands.createInitOnly(() -> setVelocity(velTPS), this::stop, this::isOverCurrent, this);
+        return new StartEndCommand(() -> setVelocity(velTPS), this::stop, this);
     }
 
     /**
@@ -94,7 +89,7 @@ public class Shooter extends SubsystemBase {
      * Unloads the shooter with a specific power fraction.
      */
     public Command unloadShooterCommand(double power) {
-        return MotorCommands.createInitOnly(() -> setPower(power), this::stop, this::isOverCurrent, this);
+        return new StartEndCommand(() -> setPower(power), this::stop, this);
     }
 
     /**
