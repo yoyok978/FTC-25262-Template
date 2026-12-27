@@ -12,7 +12,7 @@ import java.util.function.BooleanSupplier;
 
 @Configurable
 public class Intake extends SubsystemBase {
-    public static boolean isReversed = false;
+    public static boolean isReversed = true;
 
     public static String motorName = "intake";
     public static String servoName = "inServo";
@@ -35,7 +35,7 @@ public class Intake extends SubsystemBase {
     }
 
     public void spinDown() {
-        intakeMotor.set(-0.2);
+        intakeMotor.set(-1);
     }
 
     public void spinDown(double power) {

@@ -26,7 +26,7 @@ import java.util.function.DoubleSupplier;
 @TeleOp(name = "Primary TeleOp",group = "TeleOp")
 public class PrimaryTeleOp extends RobotCommandOpMode {
 
-    public static boolean FIELD_CENTRIC = false; // Toggle this from Dashboard to switch modes
+    public static boolean FIELD_CENTRIC = true; // Toggle this from Dashboard to switch modes
     public static int SHOOTER_SPEED = 794;
 
     private DriveTrain driveSubsystem;
@@ -86,15 +86,14 @@ public class PrimaryTeleOp extends RobotCommandOpMode {
 
         // Shooter Logic
         operator.getGamepadButton(GamepadKeys.Button.Y).toggleWhenPressed(robotCommands.stopShot(),robotCommands.manualShoot(SHOOTER_SPEED)); // Emergency stop
-
+        operator.getGamepadButton(GamepadKeys.Button.X).toggleWhenPressed(intake.extendIntakeCommand(),intake.retractIntakeCommand());
         // Load Logic (Dynamic power based on Right Bumper)
         operator.getGamepadButton(GamepadKeys.Button.A).whenPressed(intake.spinUpCommand()).whenReleased(intake.stopCommand());
 
         // Unload Logic
-        operator.getGamepadButton(GamepadKeys.Button.A).whileHeld(
+        operator.getGamepadButton(GamepadKeys.Button.B).whileHeld(
                 new ParallelCommandGroup(
                     intake.spinDownCommand(),
-                    shooter.unloadShooterCommand(-0.07),
                     conv.unLoadCommand()
                 )
         );
