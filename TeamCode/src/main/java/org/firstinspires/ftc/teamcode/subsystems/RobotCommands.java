@@ -28,7 +28,7 @@ public class RobotCommands {
 
     public Command manualShoot(int vel) {
         Command feed = intake.spinUpCommand().alongWith(conv.loadCommand());
-        return shooter.spinUpCommand(vel).alongWith(new WaitCommand(100).andThen(feed));
+        return shooter.spinUpCommand(vel).alongWith(new WaitCommand(200).andThen(feed));
     }
 
     public Command stopShot() {
