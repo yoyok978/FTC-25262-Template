@@ -47,6 +47,8 @@ public class DriveTrain extends SubsystemBase {
         follower.setPose(startingPose);
         follower.manual(DrivePowers.zero());
 
+        Field.robotPose = startingPose;
+
         Weaver.setConfig(new PathConfig()
                 .intakeWidth(7.0)
                 .robotWidth(18.0)
@@ -228,6 +230,9 @@ public class DriveTrain extends SubsystemBase {
     public void periodic() {
         // This runs automatically every loop cycle through the Command Scheduler!
         follower.update();
+
+        Field.robotPose = follower.pose();
+
         telemetryDebug(joinedTelemetry);
     }
 

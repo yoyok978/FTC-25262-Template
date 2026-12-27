@@ -43,7 +43,6 @@ public class PrimaryTeleOp extends RobotCommandOpMode {
         Pose startingPose = Field.robotPose;
 
         driveSubsystem = new DriveTrain(hardwareMap, startingPose, joinedTelemetry);
-//        Conv conv = new Conv(hardwareMap, "conv");
         Intake intake = new Intake(hardwareMap);
         Shooter shooter = new Shooter(hardwareMap);
         Conv conv  = new Conv(hardwareMap);
