@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.subsystems.shooter;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.bylazar.telemetry.JoinedTelemetry;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
@@ -53,6 +54,10 @@ public class Shooter extends SubsystemBase {
 
         register();
         setDefaultCommand(defaultStopCommand());
+    }
+
+    public void debugTelemetry(JoinedTelemetry telemetry) {
+        telemetry.addData("Speed:", motor.getVelocity());
     }
 
     // ==========================================
