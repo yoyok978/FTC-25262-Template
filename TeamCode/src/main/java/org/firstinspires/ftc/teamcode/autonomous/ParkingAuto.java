@@ -16,6 +16,7 @@ public class ParkingAuto extends RobotCommandOpMode {
 
     @Override
     public void initialize() {
+        reset();
         DriveTrain driveSubsystem = new DriveTrain(hardwareMap, startingPose, telemetry);
         schedule(driveSubsystem.driveTo(Field.parkingPose));
     }

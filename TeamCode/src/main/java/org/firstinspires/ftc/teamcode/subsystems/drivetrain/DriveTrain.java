@@ -14,7 +14,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.RunCommand;
-import com.seattlesolvers.solverslib.command.SubsystemBase;
+import com.seattlesolvers.solverslib.command.Subsystem;
 
 import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 import com.skeletonarmy.marrow.weaver.*;
@@ -27,7 +27,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 @Configurable
-public class DriveTrain extends SubsystemBase {
+public class DriveTrain implements Subsystem {
     private final Follower follower;
     private final JoinedTelemetry joinedTelemetry;
     private static final PoseFactory POSE_FACTORY = PoseFactory.degrees();
@@ -41,8 +41,6 @@ public class DriveTrain extends SubsystemBase {
 
 
     public DriveTrain(HardwareMap hardwareMap, Pose startingPose, JoinedTelemetry joinedTelemetry) {
-        super();
-
         follower = Constants.create(hardwareMap);
         follower.setPose(startingPose);
         follower.manual(DrivePowers.zero());
@@ -56,6 +54,8 @@ public class DriveTrain extends SubsystemBase {
                 .robotHeight(18.5));
 
         this.joinedTelemetry = joinedTelemetry;
+        // SubsystemBase would register this instance even if hardware setup failed.
+        register();
     }
 
     public void driveTeleOp(double forward, double strafe, double turn, boolean fieldCentric) {

@@ -28,7 +28,7 @@ public class StartDownAuto extends RobotCommandOpMode {
 
     @Override
     public void initialize() {
-
+        reset();
         joinedTelemetry = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
 
 

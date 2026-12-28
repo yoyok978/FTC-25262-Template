@@ -32,6 +32,7 @@ public class StartUpAuto extends RobotCommandOpMode {
     @Override
     public void initialize() {
         super.reset();
+        joinedTelemetry = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
 
         AutoPaths autoPaths = new AutoPaths();
 
@@ -43,8 +44,6 @@ public class StartUpAuto extends RobotCommandOpMode {
         conv  = new Conv(hardwareMap);
 
         RobotCommands robotCommands = new RobotCommands(shooter, intake, conv);
-
-        joinedTelemetry = new JoinedTelemetry(telemetry, PanelsTelemetry.INSTANCE.getFtcTelemetry());
 
         joinedTelemetry.addData("Status", "Initialized");
         joinedTelemetry.update();
