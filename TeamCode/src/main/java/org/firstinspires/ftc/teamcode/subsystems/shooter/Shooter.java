@@ -25,7 +25,7 @@ public class Shooter extends SubsystemBase {
 
     public static String MOTOR_NAME = "shooter";
 
-    public static boolean isReversed = false;
+    public static boolean isReversed = true;
     private final DcMotorEx motor;
     private double targetVelocityTPS;
 

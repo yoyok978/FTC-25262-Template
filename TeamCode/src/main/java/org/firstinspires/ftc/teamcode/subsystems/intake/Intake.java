@@ -53,10 +53,10 @@ public class Intake extends SubsystemBase {
     }
 
     public void extendIntake() {
-        intakeServo.setPosition(1);
+        intakeServo.setPosition(0.94);
     }
     public void retractIntake() {
-        intakeServo.setPosition(0);
+        intakeServo.setPosition(0.36);
     }
     
     // ==========================================

@@ -13,10 +13,10 @@ import org.firstinspires.ftc.teamcode.subsystems.drivetrain.DriveTrain;
 public class ParkingAuto extends RobotCommandOpMode {
     private final Pose startingPose = new Pose(9, 70, 0);
     private final JoinedTelemetry telemetry = new JoinedTelemetry();
-    private final DriveTrain driveSubsystem = new DriveTrain(hardwareMap, startingPose, telemetry);
 
     @Override
     public void initialize() {
+        DriveTrain driveSubsystem = new DriveTrain(hardwareMap, startingPose, telemetry);
         schedule(driveSubsystem.driveTo(Field.parkingPose));
     }
 

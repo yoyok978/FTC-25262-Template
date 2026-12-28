@@ -26,7 +26,7 @@ import java.util.function.DoubleSupplier;
 public class PrimaryTeleOp extends RobotCommandOpMode {
 
     public static boolean FIELD_CENTRIC = true; // Toggle this from Dashboard to switch modes
-    public static int SHOOTER_SPEED = 794;
+    public static int SHOOTER_SPEED = 1400;
 
     private DriveTrain driveSubsystem;
     Shooter shooter;
@@ -78,7 +78,7 @@ public class PrimaryTeleOp extends RobotCommandOpMode {
                 .whenReleased(() -> driveSubsystem.setSpeedMult(1.0));
 
         DoubleSupplier forward = () -> -driver.getLeftY();
-        DoubleSupplier strafe = driver::getLeftX;
+        DoubleSupplier strafe = () -> -driver.getLeftX();
         DoubleSupplier turn = driver::getRightX;
 
         // Set the Default Drive Command

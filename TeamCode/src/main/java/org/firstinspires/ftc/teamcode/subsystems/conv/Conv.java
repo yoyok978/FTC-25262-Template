@@ -8,7 +8,7 @@ import com.seattlesolvers.solverslib.command.*;
 
 @Configurable
 public class Conv extends SubsystemBase {
-    public static boolean isReversed = true;
+    public static boolean isReversed = false;
     public static String servoName = "convServo";
     private final CRServo convServo;
 
